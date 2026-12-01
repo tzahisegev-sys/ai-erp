@@ -844,8 +844,9 @@ w = WF("ERPwf14LeadForm1", "WF14 - טופס לידים מדף הנחיתה",
        "ציבורי בכוונה (לדף אין מפתח), אבל יודע רק **ליצור ליד**: מנקה ומגביל אורך, בודק אימייל,\n"
        "ושדה מלכודת `website` (honeypot) – אם מולא, עונים 'הצלחה' ולא שומרים.\n"
        "הגבלת קצב: יותר מ-10 לידים מהדף ב-10 דקות → 429 \"נסו שוב בעוד כמה דקות\".\n"
-       "הליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם.\n\n"
-       "**צריך:** Airtable, Telegram Manager.")
+       "הליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם,\n"
+       "והליד מקבל מייל אישור הרשמה (Gmail). מייל שנכשל → WF0 מתריע, הליד כבר נשמר.\n\n"
+       "**צריך:** Airtable, Telegram Manager, Gmail.")
 w.add("Lead Form", "n8n-nodes-base.webhook", 2, {
     "httpMethod": "POST", "path": "lead", "responseMode": "responseNode",
     "options": {"allowedOrigins": LANDING_ORIGINS}}, webhookId=uid())
@@ -909,7 +910,27 @@ w.link("Under Limit?", "Respond Busy", out=1)
 w.link("Valid?", "Respond Invalid", out=1)
 w.link("Create Lead", "Respond OK", out=0)
 w.link("Create Lead", "Respond Failed", out=1)
-w.chain("Respond OK", "Notify Owner")
+# Confirmation email to the lead. Runs after the response, so a Gmail failure never fails the form:
+# it fails the execution instead and WF0 alerts the owner. The name is user input that ends up in HTML
+# sent to an address the visitor chose - escape it so the form can't be used to mail links/markup.
+ESC_NAME = C + ".name.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')"
+w.add("Send Confirmation", "n8n-nodes-base.gmail", 2.1, {
+    "resource": "message", "operation": "send",
+    "sendTo": "={{ " + C + ".email }}",
+    "subject": "קיבלנו את הפרטים שלך – ERP&AI",
+    "emailType": "html",
+    "message": "=<div dir=\"rtl\" style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;max-width:560px\">"
+               "<p>שלום {{ " + ESC_NAME + " }},</p>"
+               "<p>תודה שנרשמת! קיבלנו את הפרטים שלך ונחזור אליך בהקדם כדי לתאם הדגמה חיה של 20 דקות "
+               "של מערכת ה-ERP עם סוכני ה-AI.</p>"
+               "<p>אם יש משהו שכדאי שנדע לפני השיחה, אפשר פשוט להשיב למייל הזה.</p>"
+               "<p>בברכה,<br>צוות ERP&amp;AI</p>"
+               "<hr style=\"border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px\">"
+               "<p style=\"font-size:12px;color:#6b7280\">קיבלת את המייל כי השארת פרטים בטופס באתר שלנו. "
+               "אם לא את/ה השארת אותם, אפשר להתעלם ממנו.</p></div>",
+    "options": {"appendAttribution": False}},
+    pos=(2400, 0), cred="gmail", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+w.chain("Respond OK", "Notify Owner", "Send Confirmation")
 w.save("WF14_landing_lead_form.json")
 
 # =====================================================================

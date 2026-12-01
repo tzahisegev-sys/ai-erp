@@ -3,7 +3,7 @@
   "name": "WF14 - טופס לידים מדף הנחיתה",
   "nodes": [
     {
-      "id": "8fe713dd-3eb7-4062-97c8-00d50d2f9d07",
+      "id": "783feb28-44d2-4e7e-b292-3e2010d833b4",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF14 · טופס לידים ציבורי\nPOST מדף הנחיתה: `{ name, email, company, phone, message, website }`.\nציבורי בכוונה (לדף אין מפתח), אבל יודע רק **ליצור ליד**: מנקה ומגביל אורך, בודק אימייל,\nושדה מלכודת `website` (honeypot) – אם מולא, עונים 'הצלחה' ולא שומרים.\nהגבלת קצב: יותר מ-10 לידים מהדף ב-10 דקות → 429 \"נסו שוב בעוד כמה דקות\".\nהליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם.\n\n**צריך:** Airtable, Telegram Manager.",
+        "content": "## WF14 · טופס לידים ציבורי\nPOST מדף הנחיתה: `{ name, email, company, phone, message, website }`.\nציבורי בכוונה (לדף אין מפתח), אבל יודע רק **ליצור ליד**: מנקה ומגביל אורך, בודק אימייל,\nושדה מלכודת `website` (honeypot) – אם מולא, עונים 'הצלחה' ולא שומרים.\nהגבלת קצב: יותר מ-10 לידים מהדף ב-10 דקות → 429 \"נסו שוב בעוד כמה דקות\".\nהליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם,\nוהליד מקבל מייל אישור הרשמה (Gmail). מייל שנכשל → WF0 מתריע, הליד כבר נשמר.\n\n**צריך:** Airtable, Telegram Manager, Gmail.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "d624e6be-1414-41d6-93ff-033fe9dffadd",
+      "id": "db6b80c4-1ed3-4292-b43d-24c90077c58c",
       "name": "Lead Form",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -35,10 +35,10 @@
           "allowedOrigins": "https://tzahisegev-sys.github.io,http://localhost:8766"
         }
       },
-      "webhookId": "13635f5e-4e56-41f0-97ac-fd2852dcb595"
+      "webhookId": "8d590c8d-b70c-4d2b-9fd3-872062e0bb3b"
     },
     {
-      "id": "fb14f44f-239c-420f-9889-d6e0153ccd2f",
+      "id": "25fe4d27-b385-42aa-bfd8-49996424dc98",
       "name": "Bot?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -56,7 +56,7 @@
           },
           "conditions": [
             {
-              "id": "1ca64666-2c37-4688-84b0-b3008a4b62e2",
+              "id": "3956d65d-0253-4bab-8cd4-0287582fbada",
               "leftValue": "={{ String($json.body.website || '').trim() }}",
               "operator": {
                 "type": "string",
@@ -72,7 +72,7 @@
       }
     },
     {
-      "id": "13c06516-2f38-4c34-a37e-01fecadc591c",
+      "id": "da397685-f406-4231-8299-c96a650927f2",
       "name": "Clean Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -84,31 +84,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "613e3993-488c-44b7-8e6d-d86d66070399",
+              "id": "7bbfdc55-697b-4ad6-a4a7-f172122177b9",
               "name": "name",
               "value": "={{ String($json.body.name || '').trim().slice(0, 100) }}",
               "type": "string"
             },
             {
-              "id": "0cde4d58-16fa-4f7a-92fb-85cfeafd2ddb",
+              "id": "64eeb58b-a63a-4894-9049-bd39dfc76d2e",
               "name": "email",
               "value": "={{ String($json.body.email || '').trim().toLowerCase().slice(0, 200) }}",
               "type": "string"
             },
             {
-              "id": "5b1056cb-5a43-4b7d-83b4-fe5eb5d3a5d9",
+              "id": "339813c9-546f-4976-8adb-15122aace97b",
               "name": "company",
               "value": "={{ String($json.body.company || '').trim().slice(0, 120) }}",
               "type": "string"
             },
             {
-              "id": "8493373b-f25b-4a5a-9da7-2fe30d96f040",
+              "id": "6378920c-5932-43d2-8365-c67987a480a6",
               "name": "phone",
               "value": "={{ String($json.body.phone || '').replace(/[^0-9+\\-\\s()]/g, '').trim().slice(0, 30) }}",
               "type": "string"
             },
             {
-              "id": "15ac3cfa-ddd8-4630-a6a2-c8e1b74c253a",
+              "id": "9699e0cd-6e90-43b3-81ea-996ef8792742",
               "name": "message",
               "value": "={{ String($json.body.message || '').trim().slice(0, 2000) }}",
               "type": "string"
@@ -119,7 +119,7 @@
       }
     },
     {
-      "id": "0c3b4dcb-24b9-458c-84ab-ebae4c154878",
+      "id": "12d073d9-718d-45b7-9b8d-0cef45bad703",
       "name": "Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -137,7 +137,7 @@
           },
           "conditions": [
             {
-              "id": "16378673-bb2e-41d1-8d4f-fb12adb803ee",
+              "id": "6bf9ecf6-442f-40f6-87ff-bca355866f7b",
               "leftValue": "={{ $json.name }}",
               "operator": {
                 "type": "string",
@@ -146,7 +146,7 @@
               }
             },
             {
-              "id": "802ee6fe-b0a1-47f5-a23b-d9146ab017fc",
+              "id": "c56348e4-04be-4e50-b23e-fe20950bf4f1",
               "leftValue": "={{ $json.email }}",
               "operator": {
                 "type": "string",
@@ -162,7 +162,7 @@
       }
     },
     {
-      "id": "e7602222-5cfc-4569-a4e0-5dbcf3aa8ef0",
+      "id": "84eb65d0-b358-46e4-b4e6-b7ecef165304",
       "name": "Recent Landing Leads",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -201,7 +201,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "e2270a32-940f-42a4-a20b-e87f1dda0965",
+      "id": "c8bd53e3-9171-40a7-80aa-239280014bdc",
       "name": "Count Recent",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -222,7 +222,7 @@
       }
     },
     {
-      "id": "7b585d48-1d43-4312-912b-5ab9450c2d01",
+      "id": "b4919db9-3899-450c-b1a4-d7f1a56c3216",
       "name": "Under Limit?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -240,7 +240,7 @@
           },
           "conditions": [
             {
-              "id": "d45278f7-93cc-4ff6-80ea-2ffb23417697",
+              "id": "dcfc57aa-1794-4bf0-a6cf-83d57f30bf31",
               "leftValue": "={{ $json.count_id }}",
               "operator": {
                 "type": "number",
@@ -256,7 +256,7 @@
       }
     },
     {
-      "id": "5955858a-8f99-4270-b1da-ae695ebf91ee",
+      "id": "fb735318-c071-4698-bf87-4ff8724b1490",
       "name": "Respond Busy",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -273,7 +273,7 @@
       }
     },
     {
-      "id": "283dad03-9b33-4555-bf34-0f7bee9f0831",
+      "id": "69ec47e2-cd81-484b-8362-952610a68f96",
       "name": "Create Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -400,7 +400,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "ac119fcd-22d3-4989-b6fc-3fe80a6cefdc",
+      "id": "b97d2430-8498-4f6c-87dd-f6cf87eac864",
       "name": "Respond OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -415,7 +415,7 @@
       }
     },
     {
-      "id": "7675ec66-b579-4d0e-87e4-3756f9a29945",
+      "id": "c1689916-aa38-4c20-b928-5cd8cc0a962e",
       "name": "Notify Owner",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -439,7 +439,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "748bff1b-4997-4222-b981-df1fd9cc667f",
+      "id": "2b3868bc-01ea-4960-b5a6-c183652d044c",
       "name": "Respond Invalid",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -456,7 +456,7 @@
       }
     },
     {
-      "id": "ee3469fc-f139-435c-83e3-429e7249b18d",
+      "id": "699b7c0b-b333-43d3-8ce2-f1b4703ad073",
       "name": "Respond Failed",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -473,7 +473,7 @@
       }
     },
     {
-      "id": "488c7797-b686-4a50-ab4f-52401e509343",
+      "id": "881b7f43-d83d-48d5-963d-9fc22fd3c5c4",
       "name": "Respond OK (bot)",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -486,6 +486,36 @@
         "responseBody": "={{ { ok: true } }}",
         "options": {}
       }
+    },
+    {
+      "id": "e954bc7d-5aac-418f-af65-9305355e6caa",
+      "name": "Send Confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Clean Fields').first().json.email }}",
+        "subject": "קיבלנו את הפרטים שלך – ERP&AI",
+        "emailType": "html",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;max-width:560px\"><p>שלום {{ $('Clean Fields').first().json.name.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;') }},</p><p>תודה שנרשמת! קיבלנו את הפרטים שלך ונחזור אליך בהקדם כדי לתאם הדגמה חיה של 20 דקות של מערכת ה-ERP עם סוכני ה-AI.</p><p>אם יש משהו שכדאי שנדע לפני השיחה, אפשר פשוט להשיב למייל הזה.</p><p>בברכה,<br>צוות ERP&amp;AI</p><hr style=\"border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px\"><p style=\"font-size:12px;color:#6b7280\">קיבלת את המייל כי השארת פרטים בטופס באתר שלנו. אם לא את/ה השארת אותם, אפשר להתעלם ממנו.</p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "dq46HSpQw3Myxw44",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
@@ -610,6 +640,17 @@
         [
           {
             "node": "Notify Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Owner": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation",
             "type": "main",
             "index": 0
           }
