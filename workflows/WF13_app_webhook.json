@@ -3,7 +3,7 @@
   "name": "WF13 - Webhook לאפליקציה",
   "nodes": [
     {
-      "id": "36daa159-9f70-4b85-8f13-7b7324370b4e",
+      "id": "83becc9e-aaed-4f03-8ee5-382b548059d7",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF13 · Webhook לאפליקציה\nPOST עם JSON: `{ action, table, payload }`.\naction: chat (עם message) · list · create · update (payload.id).\nטבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\nמוגן ב-Header Auth: כל בקשה חייבת לשלוח X-ERP-Key (credential \"ERP App Key\").\nאת ה-URL ואת המפתח שומרים רק בדפדפן של בעל העסק.\n\n**צריך:** Airtable, OpenAI, ERP App Key.",
+        "content": "## WF13 · Webhook לאפליקציה\nPOST עם JSON: `{ action, table, payload }`.\naction: chat (עם message) · list · create · update (payload.id).\nטבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\nמוגן ב-Header Auth: כל בקשה חייבת לשלוח X-ERP-Key (credential \"ERP App Key\").\nמסמכי מס: ביצירה שדות המערכת (מספר, PDF, מע\"מ, סה\"כ, סטטוס) נזרקים. בעדכון מותר רק Status, ורק במעברים:\nError/Processing→Queued (ניסיון חוזר), Issued→Paid, Queued/Error→Invalid. מסמך שהופק לא נערך.\nשגיאה מ-Airtable חוזרת לאפליקציה כ-ok:false עם ההודעה.\nאת ה-URL ואת המפתח שומרים רק בדפדפן של בעל העסק.\n\n**צריך:** Airtable, OpenAI, ERP App Key.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "ea3d1e8c-c982-451c-a1fa-686f3f0bcd0a",
+      "id": "aef8de6d-9ffe-4644-955f-a859b702c592",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -42,10 +42,10 @@
           "name": "ERP App Key"
         }
       },
-      "webhookId": "7d62796a-1147-4d8d-afa2-a8d9492f314a"
+      "webhookId": "1ade6530-461e-4aed-aa0c-2ce4927a0257"
     },
     {
-      "id": "4fea3e5e-a0aa-44b6-ac41-2e2e64b8436d",
+      "id": "cdfa4d5d-c34e-4404-a80b-0168395a6f11",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -63,7 +63,7 @@
           },
           "conditions": [
             {
-              "id": "4d7fba30-0b45-4a80-b454-47e39b22e7a1",
+              "id": "fcc39680-8b00-4499-a3a3-baae2af9b95b",
               "leftValue": "={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
               "operator": {
                 "type": "boolean",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "16c9c37e-7c19-4e76-a9d0-cc5f6273fac2",
+      "id": "d1a2af04-8a0d-4fbb-832e-bf73154034ef",
       "name": "Route Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -100,7 +100,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "9761ff4c-fa67-4a91-a01e-964cc3cbb740",
+                    "id": "8cfff9da-2a38-449f-82b3-223b9b84f854",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -124,7 +124,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "f3b5a95a-9904-4be1-84d4-f6937e8ecf02",
+                    "id": "a26dffcc-729b-4e34-b804-a89280b29849",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -148,7 +148,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "bdf1904d-c90c-42f1-839d-0837b80c2485",
+                    "id": "c12510a9-65ed-424a-97ad-46c4a6022bcf",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -172,7 +172,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "109f72a6-6adf-47f7-a5e4-84eba0832fcc",
+                    "id": "0a5b4180-fa76-460a-9419-296b284e61a8",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -195,7 +195,7 @@
       }
     },
     {
-      "id": "81c1ed33-da68-4ac2-9ddb-93fd75b060d0",
+      "id": "047084f3-029b-4a7e-aabb-698ed4058508",
       "name": "App Chat Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -212,7 +212,7 @@
       }
     },
     {
-      "id": "fce49107-90cb-49e9-8cf7-967aaf10c33b",
+      "id": "5ad9dca0-dd2d-44a1-977e-5b6780b75982",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -236,7 +236,7 @@
       }
     },
     {
-      "id": "c73bf079-0c9d-4079-802e-509596021060",
+      "id": "1fbffcd2-67a0-4a08-8bfe-4041c6ec2bf6",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -258,7 +258,7 @@
       }
     },
     {
-      "id": "4c61a2b3-371f-4c84-8680-cdf2ff1adc33",
+      "id": "589d5c71-0d5d-44ad-a9ad-61a0ae31686b",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -285,7 +285,7 @@
       }
     },
     {
-      "id": "02c889f6-387b-4a10-a05d-b4ed05cfc3b2",
+      "id": "dc9f6046-f034-4238-af6b-8357ed15ad42",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -305,7 +305,7 @@
       }
     },
     {
-      "id": "733b46a2-fdc0-437e-a03f-f95d45d05841",
+      "id": "41b55cc4-713a-408c-a1db-cbe3d32ee311",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -332,7 +332,7 @@
       }
     },
     {
-      "id": "e3576273-9bc4-49a8-b858-1571e3989f5e",
+      "id": "cc631857-0bbb-4efc-ab57-72278e4be1fd",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -352,7 +352,7 @@
       }
     },
     {
-      "id": "c2a8ba66-3113-453f-8285-95cf6f4d2935",
+      "id": "48c903a8-2230-4357-b595-76ca77e257c5",
       "name": "Respond Chat",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -367,7 +367,7 @@
       }
     },
     {
-      "id": "9fea005c-4666-4dc0-94af-1b51fa81db8e",
+      "id": "e0b5bef8-bd1e-4d5e-a611-56ce78346a9c",
       "name": "List Records",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -418,7 +418,7 @@
       }
     },
     {
-      "id": "3a82183e-6d85-44ef-b6f1-b795b1e81ebb",
+      "id": "ea49dae8-0287-4fdf-aaa3-b92e6f92a693",
       "name": "Create Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -434,23 +434,24 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ records: [{ fields: $json.body.payload }], typecast: true }) }}"
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: Object.fromEntries(Object.entries($json.body.payload || {}).filter(([k]) => $json.body.table !== 'Invoices' || !['InvoiceNumber', 'PdfUrl', 'VatAmount', 'Total', 'Status'].includes(k))) }], typecast: true }) }}"
       },
       "credentials": {
         "airtableTokenApi": {
           "id": "QX7RqTEIh6TuuqN2",
           "name": "Airtable Personal Access Token account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "3379bbf2-3584-48e8-861a-c53b08718c59",
+      "id": "002af8a0-4e1f-49ed-9f74-8e92157a0e62",
       "name": "Update Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
-        320
+        1680,
+        400
       ],
       "parameters": {
         "authentication": "predefinedCredentialType",
@@ -460,17 +461,159 @@
         "method": "PATCH",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ records: [{ id: $json.body.payload.id, fields: Object.fromEntries(Object.entries($json.body.payload).filter(([k]) => k !== 'id')) }], typecast: true }) }}"
+        "jsonBody": "={{ JSON.stringify({ records: [{ id: $('Webhook').first().json.body.payload.id, fields: Object.fromEntries(Object.entries($('Webhook').first().json.body.payload).filter(([k]) => k !== 'id')) }], typecast: true }) }}"
       },
       "credentials": {
         "airtableTokenApi": {
           "id": "QX7RqTEIh6TuuqN2",
           "name": "Airtable Personal Access Token account"
         }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "5625484b-f3ff-452a-82ac-f73e99c1d368",
+      "name": "Invoice?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "12843270-d10f-4976-8b05-5b5fd7e1b198",
+              "leftValue": "={{ $json.body.table }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Invoices"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
       }
     },
     {
-      "id": "f76957d6-38af-499a-8dc1-c1e423538387",
+      "id": "95370937-3601-458c-84dd-cd75c8b384d3",
+      "name": "Get Current",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        260
+      ],
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "url": "=https://api.airtable.com/v0/app4my6DDi59Q51tw/{{ encodeURIComponent($('Webhook').item.json.body.table) }}/{{ encodeURIComponent($json.body.payload.id || 'none') }}",
+        "options": {},
+        "method": "GET"
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "3d401e11-9f87-421b-afbf-2207172db3a2",
+      "name": "Invoice Rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Why Code: a status-transition table for tax documents; as IF nodes it would be 6+ nodes.\n// An issued document is a legal record: only its Status may change, and only along these edges.\nconst ALLOWED = { Queued: ['Error', 'Processing'], Paid: ['Issued'], Invalid: ['Queued', 'Error'] };\nconst req = $('Webhook').first().json;\nconst p = req.body.payload || {};\nconst cur = ($json.fields && $json.fields.Status) || '';\nconst extra = Object.keys(p).filter(k => k !== 'id' && k !== 'Status');\nlet error = '';\nif (extra.length) error = 'מסמך מס לא נערך (' + extra.join(', ') + '). לתיקון מפיקים מסמך חדש.';\nelse if ('Status' in p && p.Status !== cur && !(ALLOWED[p.Status] || []).includes(cur))\n  error = 'אי אפשר לשנות סטטוס מ-' + (cur || 'ריק') + ' ל-' + p.Status + '.';\nreturn [{ json: { ok: !error, error } }];"
+      }
+    },
+    {
+      "id": "4912532f-0431-4993-a23e-5a4f65385a30",
+      "name": "Allowed Change?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4ea3888c-8650-47a9-85e8-c3c7d6792b1d",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "99548c4a-6dda-4d89-ab35-0bad47e0655e",
+      "name": "Respond Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error } }}",
+        "options": {
+          "responseCode": 409
+        }
+      }
+    },
+    {
+      "id": "16ffc43f-038a-463b-8b2e-a7882f4063f1",
+      "name": "Respond Airtable Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'Airtable: ' + String(($json.error && ($json.error.description || $json.error.message)) || $json.error || 'שגיאה לא ידועה') } }}",
+        "options": {
+          "responseCode": 502
+        }
+      }
+    },
+    {
+      "id": "ffb8a41a-c76a-4d22-8a27-e26963c3c0d8",
       "name": "Respond Data",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -485,7 +628,7 @@
       }
     },
     {
-      "id": "ce4ddd39-8c1f-447a-b271-0e11c8ac6a21",
+      "id": "ec187b4f-a237-491a-a791-29e0bf777f21",
       "name": "Respond Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -623,7 +766,7 @@
         ],
         [
           {
-            "node": "Update Record",
+            "node": "Invoice?",
             "type": "main",
             "index": 0
           }
@@ -631,6 +774,71 @@
         [
           {
             "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice?": {
+      "main": [
+        [
+          {
+            "node": "Get Current",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Current": {
+      "main": [
+        [
+          {
+            "node": "Invoice Rules",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Airtable Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice Rules": {
+      "main": [
+        [
+          {
+            "node": "Allowed Change?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed Change?": {
+      "main": [
+        [
+          {
+            "node": "Update Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Rejected",
             "type": "main",
             "index": 0
           }
@@ -667,6 +875,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Respond Airtable Error",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -675,6 +890,13 @@
         [
           {
             "node": "Respond Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Airtable Error",
             "type": "main",
             "index": 0
           }

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Generates the 10 n8n workflow JSON files for the AI-ERP project.
+"""Generates the n8n workflow JSON files (WF0-WF15) for the AI-ERP project.
 
 Run:  python build_workflows.py   -> writes WF*.json next to this script.
 IDs below are the AI-ERP Airtable base/tables and the credential IDs on the
@@ -302,14 +302,18 @@ w.save("WF2_lead_intake_dedupe.json")
 # =====================================================================
 w = WF("ERPwf03SalesMail", "WF3 - סוכן מכירות: מיילים קרים",
        "## WF3 · סוכן מכירות – מיילים קרים\nכל 3 שעות לוקח **ליד אחד** בסטטוס New (או ריק),\n"
-       "הסוכן כותב מייל קצר בעברית, Gmail שולח, והסטטוס מתעדכן ל-Contacted.\n\n**צריך:** Airtable, OpenAI, Gmail.")
+       "מסמן אותו Sending (שלא יישלח פעמיים), הסוכן כותב מייל קצר בעברית, Gmail שולח, והסטטוס מתעדכן ל-Contacted.\n"
+       "שליחה שנכשלה → Status=Error ו-WF0 מתריע, והתור ממשיך לליד הבא. לניסיון חוזר מחזירים ל-New.\n\n**צריך:** Airtable, OpenAI, Gmail.")
 w.add("Every 3 Hours", "n8n-nodes-base.scheduleTrigger", 1.2,
       {"rule": {"interval": [{"field": "hours", "hoursInterval": 3}]}})
 w.add("Find New Lead", "n8n-nodes-base.airtable", 2.1, airtable_search(
     T_LEADS, "AND(OR({Status} = '', {Status} = 'New'), {Email} != '')", limit=1,
     sort=("Created", "asc")), cred="airtable")
+w.add("Claim Lead", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    # taken off the queue before the email goes out: if marking Contacted fails later, the lead isn't emailed twice
+    T_LEADS, {"id": "={{ $('Find New Lead').item.json.id }}", "Status": "Sending"}, {"Status": "string"}), cred="airtable")
 agent(w, "Sales Agent",
-      "=כתוב מייל פנייה ראשונה לליד הבא:\nשם: {{ $json.Name }}\nחברה: {{ $json.Company }}",
+      "=כתוב מייל פנייה ראשונה לליד הבא:\nשם: {{ $('Find New Lead').item.json.Name }}\nחברה: {{ $('Find New Lead').item.json.Company }}",
       "אתה איש מכירות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה (הגנת נשימה, הגנת שמיעה, ציוד לריתוך, פנסים מקצועיים, סופגי נוזלים ושילוט) שמוכרת בעיקר לעסקים ולמפעלים.\n"
       "כתוב מייל קצר (עד 120 מילים), אדיב ולא לוחץ, בעברית, שפונה לליד בשמו, מציג את העסק במשפט, "
       "מציע הנחת היכרות של 10% להזמנה ראשונה ומזמין להשיב למייל.\n"
@@ -320,11 +324,19 @@ w.add("Send Email", "n8n-nodes-base.gmail", 2.1, {
     "sendTo": "={{ $('Find New Lead').item.json.Email }}",
     "subject": "=היכרות מ\"ציוד מגן לכל\" – הצעה ל{{ $('Find New Lead').item.json.Company || $('Find New Lead').item.json.Name }}",
     "emailType": "text", "message": "={{ $json.output }}",
-    "options": {"appendAttribution": False}}, cred="gmail")
+    "options": {"appendAttribution": False}}, cred="gmail", onError="continueErrorOutput")
 w.add("Mark Contacted", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_LEADS, {"id": "={{ $('Find New Lead').item.json.id }}", "Status": "Contacted"},
-    {"Status": "string"}), cred="airtable")
-w.chain("Every 3 Hours", "Find New Lead", "Sales Agent", "Send Email", "Mark Contacted")
+    {"Status": "string"}), cred="airtable", retryOnFail=True, maxTries=3, waitBetweenTries=5000)
+w.add("Mark Lead Error", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_LEADS, {"id": "={{ $('Find New Lead').item.json.id }}", "Status": "Error"}, {"Status": "string"}),
+    pos=(w.x - 240, 220), cred="airtable")
+w.add("Stop: Send Failed", "n8n-nodes-base.stopAndError", 1, {
+    "errorMessage": "=המייל ל-{{ $('Find New Lead').item.json.Email }} לא נשלח, הליד סומן Error. "
+                    "מתקנים את הכתובת (או מחברים מחדש את Gmail) ומחזירים ל-New."}, pos=(w.x, 220))
+w.chain("Every 3 Hours", "Find New Lead", "Claim Lead", "Sales Agent", "Send Email", "Mark Contacted")
+w.link("Send Email", "Mark Lead Error", out=1)
+w.chain("Mark Lead Error", "Stop: Send Failed")
 w.save("WF3_sales_cold_email.json")
 
 # =====================================================================
@@ -409,7 +421,7 @@ w.save("WF6_policy_to_vector_store.json")
 # WF7 - products -> vector store
 # =====================================================================
 w = WF("ERPwf07ProdVec01", "WF7 - מוצרים למאגר וקטורי",
-       "## WF7 · מוצרים → מאגר וקטורי\n**ידני.** קורא את טבלת Products, הופך כל מוצר לשורת טקסט ומכניס למאגר.\n"
+       "## WF7 · מוצרים → מאגר וקטורי\n**כל לילה ב-02:00, וגם ידני.** קורא את טבלת Products, הופך כל מוצר לשורת טקסט ומכניס למאגר.\n"
        "מריצים אחרי כל שינוי במוצרים. המאגר ב-Qdrant (collection: products) – קבוע.\n\n**צריך:** Airtable, OpenAI, Qdrant.")
 w.add("Manual Trigger", "n8n-nodes-base.manualTrigger", 1, {})
 w.add("Get Products", "n8n-nodes-base.airtable", 2.1, airtable_search(T_PROD), cred="airtable")
@@ -423,7 +435,12 @@ w.add("Product Text", "n8n-nodes-base.set", 3.4, set_fields([(
     "תיאור: {{ $json['Short description'] || $json.Description || '-' }}", "string")]))
 w.add("Aggregate", "n8n-nodes-base.aggregate", 1,
       {"fieldsToAggregate": {"fieldToAggregate": [{"fieldToAggregate": "text"}]}, "options": {}})
+# nightly too: prices and stock change in Airtable, and the bot must not quote yesterday's catalog.
+# The daily run also keeps the free Qdrant cluster active.
+w.add("Every Night", "n8n-nodes-base.scheduleTrigger", 1.2,
+      {"rule": {"interval": [{"field": "days", "daysInterval": 1, "triggerAtHour": 2}]}}, pos=(0, 160))
 w.chain("Manual Trigger", "Get Products", "Product Text", "Aggregate")
+w.link("Every Night", "Get Products")
 add_insert(w, "Aggregate", "products", "={{ $('Aggregate').item.json.text.join('\\n\\n') }}")
 w.save("WF7_products_to_vector_store.json")
 
@@ -571,6 +588,9 @@ w = WF("ERPwf13AppHook01", "WF13 - Webhook לאפליקציה",
        "action: chat (עם message) · list · create · update (payload.id).\n"
        "טבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\n"
        "מוגן ב-Header Auth: כל בקשה חייבת לשלוח X-ERP-Key (credential \"ERP App Key\").\n"
+       "מסמכי מס: ביצירה שדות המערכת (מספר, PDF, מע\"מ, סה\"כ, סטטוס) נזרקים. בעדכון מותר רק Status, ורק במעברים:\n"
+       "Error/Processing→Queued (ניסיון חוזר), Issued→Paid, Queued/Error→Invalid. מסמך שהופק לא נערך.\n"
+       "שגיאה מ-Airtable חוזרת לאפליקציה כ-ok:false עם ההודעה.\n"
        "את ה-URL ואת המפתח שומרים רק בדפדפן של בעל העסק.\n\n**צריך:** Airtable, OpenAI, ERP App Key.")
 w.add("Webhook", "n8n-nodes-base.webhook", 2, {
     "httpMethod": "POST", "path": "erp", "responseMode": "responseNode", "authentication": "headerAuth",
@@ -609,12 +629,40 @@ w.add("List Records", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, metho
       pos=(x0, 0), cred="airtable")
 w.add("Create Record", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="POST",
       sendBody=True, specifyBody="json",
-      jsonBody="={{ JSON.stringify({ records: [{ fields: $json.body.payload }], typecast: true }) }}"),
-      pos=(x0, 160), cred="airtable")
+      jsonBody="={{ JSON.stringify({ records: [{ fields: Object.fromEntries(Object.entries($json.body.payload || {}).filter(([k]) => $json.body.table !== 'Invoices' || !['InvoiceNumber', 'PdfUrl', 'VatAmount', 'Total', 'Status'].includes(k))) }], typecast: true }) }}"),
+      pos=(x0, 160), cred="airtable", onError="continueErrorOutput")
 w.add("Update Record", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="PATCH",
       sendBody=True, specifyBody="json",
-      jsonBody="={{ JSON.stringify({ records: [{ id: $json.body.payload.id, fields: Object.fromEntries(Object.entries($json.body.payload).filter(([k]) => k !== 'id')) }], typecast: true }) }}"),
-      pos=(x0, 320), cred="airtable")
+      jsonBody="={{ JSON.stringify({ records: [{ id: $('Webhook').first().json.body.payload.id, fields: Object.fromEntries(Object.entries($('Webhook').first().json.body.payload).filter(([k]) => k !== 'id')) }], typecast: true }) }}"),
+      pos=(x0 + 960, 400), cred="airtable", onError="continueErrorOutput")
+w.add("Invoice?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.body.table }}", "string", "equals", "Invoices")]),
+      pos=(x0, 320))
+w.add("Get Current", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="GET",
+      url=API + "/{{ encodeURIComponent($json.body.payload.id || 'none') }}"), pos=(x0 + 240, 260), cred="airtable",
+      onError="continueErrorOutput")
+INVOICE_RULES_JS = r"""// Why Code: a status-transition table for tax documents; as IF nodes it would be 6+ nodes.
+// An issued document is a legal record: only its Status may change, and only along these edges.
+const ALLOWED = { Queued: ['Error', 'Processing'], Paid: ['Issued'], Invalid: ['Queued', 'Error'] };
+const req = $('Webhook').first().json;
+const p = req.body.payload || {};
+const cur = ($json.fields && $json.fields.Status) || '';
+const extra = Object.keys(p).filter(k => k !== 'id' && k !== 'Status');
+let error = '';
+if (extra.length) error = 'מסמך מס לא נערך (' + extra.join(', ') + '). לתיקון מפיקים מסמך חדש.';
+else if ('Status' in p && p.Status !== cur && !(ALLOWED[p.Status] || []).includes(cur))
+  error = 'אי אפשר לשנות סטטוס מ-' + (cur || 'ריק') + ' ל-' + p.Status + '.';
+return [{ json: { ok: !error, error } }];"""
+w.add("Invoice Rules", "n8n-nodes-base.code", 2, {"mode": "runOnceForAllItems", "language": "javaScript",
+      "jsCode": INVOICE_RULES_JS}, pos=(x0 + 480, 260))
+w.add("Allowed Change?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.ok }}", "boolean", "true")]),
+      pos=(x0 + 720, 260))
+w.add("Respond Rejected", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: false, error: $json.error } }}",
+    "options": {"responseCode": 409}}, pos=(x0 + 960, 200))
+w.add("Respond Airtable Error", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json",
+    "responseBody": "={{ { ok: false, error: 'Airtable: ' + String(($json.error && ($json.error.description || $json.error.message)) || $json.error || 'שגיאה לא ידועה') } }}",
+    "options": {"responseCode": 502}}, pos=(x0 + 1200, 560))
 w.add("Respond Data", "n8n-nodes-base.respondToWebhook", 1.1, {
     "respondWith": "json", "responseBody": "={{ { ok: true, records: $input.all().flatMap(i => i.json.records || []) } }}", "options": {}},
     pos=(x0 + 260, 160))
@@ -627,11 +675,20 @@ w.link("Allowed?", "Respond Error", out=1)
 w.link("Route Action", "App Chat Agent", out=0)
 w.link("Route Action", "List Records", out=1)
 w.link("Route Action", "Create Record", out=2)
-w.link("Route Action", "Update Record", out=3)
+w.link("Route Action", "Invoice?", out=3)
+w.link("Invoice?", "Get Current", out=0)
+w.link("Invoice?", "Update Record", out=1)
+w.link("Get Current", "Invoice Rules", out=0)
+w.link("Get Current", "Respond Airtable Error", out=1)
+w.chain("Invoice Rules", "Allowed Change?")
+w.link("Allowed Change?", "Update Record", out=0)
+w.link("Allowed Change?", "Respond Rejected", out=1)
 w.link("Route Action", "Respond Error", out=4)
 w.link("App Chat Agent", "Respond Chat")
 for n in ["List Records", "Create Record", "Update Record"]:
     w.link(n, "Respond Data")
+for n in ["Create Record", "Update Record"]:
+    w.link(n, "Respond Airtable Error", out=1)
 w.save("WF13_app_webhook.json")
 
 # =====================================================================
@@ -652,6 +709,7 @@ w = WF("ERPwf14LeadForm1", "WF14 - טופס לידים מדף הנחיתה",
        "## WF14 · טופס לידים ציבורי\nPOST מדף הנחיתה: `{ name, email, company, phone, message, website }`.\n"
        "ציבורי בכוונה (לדף אין מפתח), אבל יודע רק **ליצור ליד**: מנקה ומגביל אורך, בודק אימייל,\n"
        "ושדה מלכודת `website` (honeypot) – אם מולא, עונים 'הצלחה' ולא שומרים.\n"
+       "הגבלת קצב: יותר מ-10 לידים מהדף ב-10 דקות → 429 \"נסו שוב בעוד כמה דקות\".\n"
        "הליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם.\n\n"
        "**צריך:** Airtable, Telegram Manager.")
 w.add("Lead Form", "n8n-nodes-base.webhook", 2, {
@@ -670,36 +728,71 @@ w.add("Valid?", "n8n-nodes-base.if", 2.2, if_params([
     cond("={{ $json.name }}", "string", "notEmpty"),
     cond("={{ $json.email }}", "string", "regex", "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$")]),
     pos=(720, 120))
+# Rate limit (global, the webhook can't see a trusted client IP): at most 10 landing leads per 10 minutes.
+# Under a flood real visitors get "try again soon" too - better than thousands of fake leads and alerts.
+w.add("Recent Landing Leads", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_LEADS, "AND({Source} = 'landing', IS_AFTER(CREATED_TIME(), DATEADD(NOW(), -10, 'minutes')))", fields=["Source"]),
+    pos=(960, 40), cred="airtable", alwaysOutputData=True)
+w.add("Count Recent", "n8n-nodes-base.summarize", 1.1, {
+    "fieldsToSummarize": {"values": [{"aggregation": "count", "field": "id"}]}, "options": {}}, pos=(1200, 40))
+w.add("Under Limit?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.count_id }}", "number", "lt", 10)]),
+      pos=(1440, 40))
+w.add("Respond Busy", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: false, error: 'יש עומס פניות כרגע, נסו שוב בעוד כמה דקות' } }}",
+    "options": {"responseCode": 429}}, pos=(1680, 160))
+C = "$('Clean Fields').first().json"
 w.add("Create Lead", "n8n-nodes-base.airtable", 2.1, airtable_create(
-    T_LEADS, {"Name": "={{ $json.name }}", "Email": "={{ $json.email }}", "Company": "={{ $json.company }}",
-              "Phone": "={{ $json.phone }}", "Notes": "={{ $json.message }}", "Status": "New", "Source": "landing"},
+    T_LEADS, {"Name": "={{ " + C + ".name }}", "Email": "={{ " + C + ".email }}", "Company": "={{ " + C + ".company }}",
+              "Phone": "={{ " + C + ".phone }}", "Notes": "={{ " + C + ".message }}", "Status": "New", "Source": "landing"},
     {"Name": "string", "Email": "string", "Company": "string", "Phone": "string", "Notes": "string",
      "Status": "string", "Source": "string"}),
-    pos=(960, 40), cred="airtable", onError="continueErrorOutput")
+    pos=(1680, 0), cred="airtable", onError="continueErrorOutput")
 w.add("Respond OK", "n8n-nodes-base.respondToWebhook", 1.1, {
-    "respondWith": "json", "responseBody": "={{ { ok: true } }}", "options": {}}, pos=(1200, 0))
+    "respondWith": "json", "responseBody": "={{ { ok: true } }}", "options": {}}, pos=(1920, 0))
 w.add("Notify Owner", "n8n-nodes-base.telegram", 1.2, {
     "chatId": OWNER_CHAT_ID,
-    "text": "=📥 ליד חדש מדף הנחיתה\n{{ $('Clean Fields').item.json.name }}{{ $('Clean Fields').item.json.company ? ' · ' + $('Clean Fields').item.json.company : '' }}\n"
-            "{{ $('Clean Fields').item.json.email }}{{ $('Clean Fields').item.json.phone ? ' · ' + $('Clean Fields').item.json.phone : '' }}"
-            "{{ $('Clean Fields').item.json.message ? '\\n\\n' + $('Clean Fields').item.json.message : '' }}",
+    "text": "=📥 ליד חדש מדף הנחיתה\n{{ $('Clean Fields').first().json.name }}{{ $('Clean Fields').first().json.company ? ' · ' + $('Clean Fields').first().json.company : '' }}\n"
+            "{{ $('Clean Fields').first().json.email }}{{ $('Clean Fields').first().json.phone ? ' · ' + $('Clean Fields').first().json.phone : '' }}"
+            "{{ $('Clean Fields').first().json.message ? '\\n\\n' + $('Clean Fields').first().json.message : '' }}",
     "additionalFields": {"appendAttribution": False}},
-    pos=(1440, 0), cred="tg_manager", onError="continueRegularOutput")
+    pos=(2160, 0), cred="tg_manager", onError="continueRegularOutput")
 w.add("Respond Invalid", "n8n-nodes-base.respondToWebhook", 1.1, {
     "respondWith": "json", "responseBody": "={{ { ok: false, error: 'שם ואימייל תקין הם שדות חובה' } }}",
     "options": {"responseCode": 400}}, pos=(960, 220))
 w.add("Respond Failed", "n8n-nodes-base.respondToWebhook", 1.1, {
     "respondWith": "json", "responseBody": "={{ { ok: false, error: 'השמירה נכשלה, נסו שוב בעוד רגע' } }}",
-    "options": {"responseCode": 500}}, pos=(1200, 160))
+    "options": {"responseCode": 500}}, pos=(1920, 160))
 w.add("Respond OK (bot)", "n8n-nodes-base.respondToWebhook", 1.1, {
     "respondWith": "json", "responseBody": "={{ { ok: true } }}", "options": {}}, pos=(480, -120))
 w.chain("Lead Form", "Bot?")
 w.link("Bot?", "Respond OK (bot)", out=0)
 w.link("Bot?", "Clean Fields", out=1)
 w.chain("Clean Fields", "Valid?")
-w.link("Valid?", "Create Lead", out=0)
+w.link("Valid?", "Recent Landing Leads", out=0)
+w.chain("Recent Landing Leads", "Count Recent", "Under Limit?")
+w.link("Under Limit?", "Create Lead", out=0)
+w.link("Under Limit?", "Respond Busy", out=1)
 w.link("Valid?", "Respond Invalid", out=1)
 w.link("Create Lead", "Respond OK", out=0)
 w.link("Create Lead", "Respond Failed", out=1)
 w.chain("Respond OK", "Notify Owner")
 w.save("WF14_landing_lead_form.json")
+
+# =====================================================================
+# WF15 - keep-alive: free Supabase projects pause after ~a week without activity,
+# and then the chat memory (WF5, WF13) fails and the bots stop answering.
+# (Qdrant is touched every night by WF7.)
+# =====================================================================
+w = WF("ERPwf15KeepAlive", "WF15 - שמירה על השירותים ערים",
+       "## WF15 · Keep-alive\nפעם ביום שאילתה קטנה ל-Supabase Postgres, כדי שהפרויקט החינמי לא יושהה\n"
+       "(מושהה אחרי כשבוע בלי פעילות, ואז זיכרון הבוטים נופל). Qdrant מקבל פעילות כל לילה מ-WF7.\n"
+       "כשל כאן = WF0 מתריע.\n\n**צריך:** Postgres account.")
+w.add("Every Day", "n8n-nodes-base.scheduleTrigger", 1.2,
+      {"rule": {"interval": [{"field": "days", "daysInterval": 1, "triggerAtHour": 7}]}})
+w.add("Ping Supabase", "n8n-nodes-base.postgres", 2.5, {
+    "operation": "executeQuery", "query": "SELECT count(*) AS chats FROM n8n_chat_histories", "options": {}},
+    cred="postgres", retryOnFail=True, maxTries=3, waitBetweenTries=30000)
+w.add("Manual Trigger", "n8n-nodes-base.manualTrigger", 1, {}, pos=(0, 160))
+w.chain("Every Day", "Ping Supabase")
+w.link("Manual Trigger", "Ping Supabase")
+w.save("WF15_keep_alive.json")

@@ -3,7 +3,7 @@
   "name": "WF7 - מוצרים למאגר וקטורי",
   "nodes": [
     {
-      "id": "23ab2dc7-9c78-435c-a5ad-be22056897c4",
+      "id": "f772756e-ee27-4aa0-bec7-366e68efcf9f",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF7 · מוצרים → מאגר וקטורי\n**ידני.** קורא את טבלת Products, הופך כל מוצר לשורת טקסט ומכניס למאגר.\nמריצים אחרי כל שינוי במוצרים. המאגר ב-Qdrant (collection: products) – קבוע.\n\n**צריך:** Airtable, OpenAI, Qdrant.",
+        "content": "## WF7 · מוצרים → מאגר וקטורי\n**כל לילה ב-02:00, וגם ידני.** קורא את טבלת Products, הופך כל מוצר לשורת טקסט ומכניס למאגר.\nמריצים אחרי כל שינוי במוצרים. המאגר ב-Qdrant (collection: products) – קבוע.\n\n**צריך:** Airtable, OpenAI, Qdrant.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "5127c358-7c07-4182-8849-8c1b1ddadc2c",
+      "id": "a10389c9-0539-496b-8c99-fa3c5edbd21d",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -30,7 +30,7 @@
       "parameters": {}
     },
     {
-      "id": "6272d6de-43bb-4e8a-a29d-c65947e0f8e6",
+      "id": "893b8fd1-5807-4dca-9092-b28c0431f232",
       "name": "Get Products",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -64,7 +64,7 @@
       }
     },
     {
-      "id": "b538307f-eddf-4a87-bc27-36aa03aaeaf3",
+      "id": "eb5502d6-1e40-49b2-b33d-7642dd96f9e4",
       "name": "Product Text",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -76,7 +76,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "2a7569df-a1e8-4a57-bd91-68c6e20fffa6",
+              "id": "aeaa936c-2e88-4f5d-b78d-e10a542b810d",
               "name": "text",
               "value": "=מוצר: {{ $json.Name }} | מק\"ט: {{ $json.SKU || '-' }} | מותג: {{ $json.Brand || '-' }} | קטגוריה: {{ $json.Categories || '-' }} | מחיר: {{ $json['Sale price'] || $json['Regular price'] || '-' }} ₪ כולל מע\"מ{{ $json['Sale price'] && $json['Regular price'] && $json['Sale price'] < $json['Regular price'] ? ' (במבצע, במקום ' + $json['Regular price'] + ' ₪)' : '' }} | {{ ($json.Stock || 0) > 0 ? 'במלאי (' + $json.Stock + ' יח\\')' : 'אזל מהמלאי' }} | תיאור: {{ $json['Short description'] || $json.Description || '-' }}",
               "type": "string"
@@ -87,7 +87,7 @@
       }
     },
     {
-      "id": "a9205f90-6c76-4d1e-9266-02a649797e2d",
+      "id": "cf9dcd12-0143-41e9-998e-caf6f57f3264",
       "name": "Aggregate",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
@@ -107,7 +107,28 @@
       }
     },
     {
-      "id": "78f37691-4031-4760-8295-08bc770ac14a",
+      "id": "790f3b69-972e-448b-8b30-ca91e042cdfc",
+      "name": "Every Night",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        160
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "258be020-8207-4b7c-aecd-42260bbb3a8c",
       "name": "Clear Collection",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -132,7 +153,7 @@
       "executeOnce": true
     },
     {
-      "id": "722e0b7d-1cf3-4a0e-8873-994977ef9596",
+      "id": "7d22d0a6-7132-4e1a-a5dd-ee262095ae96",
       "name": "Insert into Qdrant",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -157,7 +178,7 @@
       }
     },
     {
-      "id": "090087a4-6dd3-4904-84fc-a58f301347d5",
+      "id": "2450fae8-036f-491a-9b6e-57bce0e9f91f",
       "name": "Embeddings OpenAI",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -177,7 +198,7 @@
       }
     },
     {
-      "id": "a97d79f2-ffa1-4611-9f4a-e4e42fa81e14",
+      "id": "a7c0e21e-3780-4bf9-91cd-5d3cde3f2aae",
       "name": "Default Data Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
@@ -194,7 +215,7 @@
       }
     },
     {
-      "id": "c303ea67-6172-49d5-8f2e-29be6d2e9c90",
+      "id": "ab149fbc-34dd-4355-a45c-8b779b8da245",
       "name": "Text Splitter",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
@@ -237,6 +258,17 @@
         [
           {
             "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Night": {
+      "main": [
+        [
+          {
+            "node": "Get Products",
             "type": "main",
             "index": 0
           }

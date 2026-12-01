@@ -3,7 +3,7 @@
   "name": "WF3 - סוכן מכירות: מיילים קרים",
   "nodes": [
     {
-      "id": "41af432a-0ad5-47bc-a977-d5735e4a9215",
+      "id": "959f3cc7-c9dc-4837-a677-6dd9c1fb0496",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF3 · סוכן מכירות – מיילים קרים\nכל 3 שעות לוקח **ליד אחד** בסטטוס New (או ריק),\nהסוכן כותב מייל קצר בעברית, Gmail שולח, והסטטוס מתעדכן ל-Contacted.\n\n**צריך:** Airtable, OpenAI, Gmail.",
+        "content": "## WF3 · סוכן מכירות – מיילים קרים\nכל 3 שעות לוקח **ליד אחד** בסטטוס New (או ריק),\nמסמן אותו Sending (שלא יישלח פעמיים), הסוכן כותב מייל קצר בעברית, Gmail שולח, והסטטוס מתעדכן ל-Contacted.\nשליחה שנכשלה → Status=Error ו-WF0 מתריע, והתור ממשיך לליד הבא. לניסיון חוזר מחזירים ל-New.\n\n**צריך:** Airtable, OpenAI, Gmail.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "10fec0d2-34c7-4c70-b02b-000e9e538c9d",
+      "id": "92bac647-aa83-4d1d-929c-5b911c7761bd",
       "name": "Every 3 Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -39,7 +39,7 @@
       }
     },
     {
-      "id": "cba3ab39-48aa-4714-8046-df57f1eb52cd",
+      "id": "96802b54-0143-4e37-a5f5-0d23446f742b",
       "name": "Find New Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -82,24 +82,91 @@
       }
     },
     {
-      "id": "23185028-2ec6-410c-b7ba-ebb004e5b2af",
-      "name": "Sales Agent",
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 2,
+      "id": "5523bac3-524d-4f06-b26c-d26ee77d8270",
+      "name": "Claim Lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
       "position": [
         480,
         0
       ],
       "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldYjGulyMMRFkL7"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Find New Lead').item.json.id }}",
+            "Status": "Sending"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "db121b66-8e5c-4997-81ab-cd618ff0680b",
+      "name": "Sales Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
         "promptType": "define",
-        "text": "=כתוב מייל פנייה ראשונה לליד הבא:\nשם: {{ $json.Name }}\nחברה: {{ $json.Company }}",
+        "text": "=כתוב מייל פנייה ראשונה לליד הבא:\nשם: {{ $('Find New Lead').item.json.Name }}\nחברה: {{ $('Find New Lead').item.json.Company }}",
         "options": {
           "systemMessage": "אתה איש מכירות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה (הגנת נשימה, הגנת שמיעה, ציוד לריתוך, פנסים מקצועיים, סופגי נוזלים ושילוט) שמוכרת בעיקר לעסקים ולמפעלים.\nכתוב מייל קצר (עד 120 מילים), אדיב ולא לוחץ, בעברית, שפונה לליד בשמו, מציג את העסק במשפט, מציע הנחת היכרות של 10% להזמנה ראשונה ומזמין להשיב למייל.\nהחזר רק את גוף המייל, בלי שורת נושא ובלי הסברים."
         }
       }
     },
     {
-      "id": "024e17eb-a0c6-4189-bfa8-9f38f13b3bbc",
+      "id": "b9b15d83-7076-403e-b636-561d056640f8",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -123,12 +190,12 @@
       }
     },
     {
-      "id": "4619d3f9-07f2-489a-9ea7-bb80388ec4a7",
+      "id": "8ac77ef0-2e0a-4866-8207-6c42311e2d20",
       "name": "Send Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        720,
+        960,
         0
       ],
       "parameters": {
@@ -147,15 +214,16 @@
           "id": "dq46HSpQw3Myxw44",
           "name": "Gmail account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "8ff05a2f-af2f-4df9-bb4f-da615d05a628",
+      "id": "102d940f-ecf7-4d93-9e93-5e8e49bbb1e9",
       "name": "Mark Contacted",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        960,
+        1200,
         0
       ],
       "parameters": {
@@ -214,6 +282,89 @@
           "id": "QX7RqTEIh6TuuqN2",
           "name": "Airtable Personal Access Token account"
         }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "91a7777c-5c1d-455c-a985-16e847197cba",
+      "name": "Mark Lead Error",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        220
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldYjGulyMMRFkL7"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Find New Lead').item.json.id }}",
+            "Status": "Error"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "417fb01c-faaa-4df8-a39c-dd8b67e5fbce",
+      "name": "Stop: Send Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        220
+      ],
+      "parameters": {
+        "errorMessage": "=המייל ל-{{ $('Find New Lead').item.json.Email }} לא נשלח, הליד סומן Error. מתקנים את הכתובת (או מחברים מחדש את Gmail) ומחזירים ל-New."
       }
     }
   ],
@@ -244,6 +395,17 @@
       "main": [
         [
           {
+            "node": "Claim Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Lead": {
+      "main": [
+        [
+          {
             "node": "Sales Agent",
             "type": "main",
             "index": 0
@@ -267,6 +429,24 @@
         [
           {
             "node": "Mark Contacted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Lead Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Lead Error": {
+      "main": [
+        [
+          {
+            "node": "Stop: Send Failed",
             "type": "main",
             "index": 0
           }

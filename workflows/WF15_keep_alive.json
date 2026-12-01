@@ -1,0 +1,109 @@
+{
+  "id": "ERPwf15KeepAlive",
+  "name": "WF15 - שמירה על השירותים ערים",
+  "nodes": [
+    {
+      "id": "308e3d87-5ec5-43a0-b4b2-ffd6fd065813",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "content": "## WF15 · Keep-alive\nפעם ביום שאילתה קטנה ל-Supabase Postgres, כדי שהפרויקט החינמי לא יושהה\n(מושהה אחרי כשבוע בלי פעילות, ואז זיכרון הבוטים נופל). Qdrant מקבל פעילות כל לילה מ-WF7.\nכשל כאן = WF0 מתריע.\n\n**צריך:** Postgres account.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "94f00819-78d7-48ed-8078-0dba2b9d261c",
+      "name": "Every Day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "03c04cf6-7aaf-4169-a5be-5b19be9e1805",
+      "name": "Ping Supabase",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT count(*) AS chats FROM n8n_chat_histories",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "22xxnQ4LYpnePCmn",
+          "name": "Postgres account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    },
+    {
+      "id": "e4da837b-c287-4058-a277-48766b0dd3a1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every Day": {
+      "main": [
+        [
+          {
+            "node": "Ping Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ping Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "ERPwf00ErrAlerts"
+  }
+}

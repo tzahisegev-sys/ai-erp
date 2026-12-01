@@ -3,7 +3,7 @@
   "name": "WF14 - טופס לידים מדף הנחיתה",
   "nodes": [
     {
-      "id": "1f59c051-2ce7-41e4-b98a-132ba4724750",
+      "id": "59fec910-0b5e-4acf-a902-66ecc28ecd1a",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF14 · טופס לידים ציבורי\nPOST מדף הנחיתה: `{ name, email, company, phone, message, website }`.\nציבורי בכוונה (לדף אין מפתח), אבל יודע רק **ליצור ליד**: מנקה ומגביל אורך, בודק אימייל,\nושדה מלכודת `website` (honeypot) – אם מולא, עונים 'הצלחה' ולא שומרים.\nהליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם.\n\n**צריך:** Airtable, Telegram Manager.",
+        "content": "## WF14 · טופס לידים ציבורי\nPOST מדף הנחיתה: `{ name, email, company, phone, message, website }`.\nציבורי בכוונה (לדף אין מפתח), אבל יודע רק **ליצור ליד**: מנקה ומגביל אורך, בודק אימייל,\nושדה מלכודת `website` (honeypot) – אם מולא, עונים 'הצלחה' ולא שומרים.\nהגבלת קצב: יותר מ-10 לידים מהדף ב-10 דקות → 429 \"נסו שוב בעוד כמה דקות\".\nהליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם.\n\n**צריך:** Airtable, Telegram Manager.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "d4e63b65-cb5c-4ab0-a706-c7f9022594d6",
+      "id": "5029bc3a-890c-45f1-bddb-ed7336f2d579",
       "name": "Lead Form",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -35,10 +35,10 @@
           "allowedOrigins": "*"
         }
       },
-      "webhookId": "b7a2c20a-5de9-4b06-94c6-64a59a8a90a8"
+      "webhookId": "cd059248-b84b-4e01-8572-1532e2fb1617"
     },
     {
-      "id": "dafd2dd4-b9bb-454f-9c1e-70aec4b0b0a2",
+      "id": "e84f576b-de77-45e6-99cb-b5136ccfa105",
       "name": "Bot?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -56,7 +56,7 @@
           },
           "conditions": [
             {
-              "id": "222ee13b-be9d-40b1-b8e3-d272c2bb3dba",
+              "id": "ec051ac1-afd9-4413-b662-6a1b1997186c",
               "leftValue": "={{ String($json.body.website || '').trim() }}",
               "operator": {
                 "type": "string",
@@ -72,7 +72,7 @@
       }
     },
     {
-      "id": "ac524537-7e22-4b69-ab78-71094f2158c7",
+      "id": "9e3de36f-446a-4137-9464-699efed20871",
       "name": "Clean Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -84,31 +84,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "6cc54055-88f7-4326-b13e-bbb3efb0cebe",
+              "id": "9941ecad-4558-4bc0-9cde-40d230488eb4",
               "name": "name",
               "value": "={{ String($json.body.name || '').trim().slice(0, 100) }}",
               "type": "string"
             },
             {
-              "id": "a655587e-ede7-46f3-9acc-e1f244ab3b75",
+              "id": "7610859e-38e1-418f-8ff3-5d25b083872e",
               "name": "email",
               "value": "={{ String($json.body.email || '').trim().toLowerCase().slice(0, 200) }}",
               "type": "string"
             },
             {
-              "id": "dbad62f2-16f5-433f-b05f-11b70436853d",
+              "id": "52e0a8b7-0fd9-4cbe-8b6f-9765872ee28a",
               "name": "company",
               "value": "={{ String($json.body.company || '').trim().slice(0, 120) }}",
               "type": "string"
             },
             {
-              "id": "a0658b96-2b24-45bc-a632-7e1addedcfe0",
+              "id": "76e32617-728b-4b7a-98c0-650efc0a48bd",
               "name": "phone",
               "value": "={{ String($json.body.phone || '').replace(/[^0-9+\\-\\s()]/g, '').trim().slice(0, 30) }}",
               "type": "string"
             },
             {
-              "id": "da428dd6-102a-4d42-bfe1-45215e7f9620",
+              "id": "f54eb9d1-854f-435d-aea4-e4e7d8fc3503",
               "name": "message",
               "value": "={{ String($json.body.message || '').trim().slice(0, 2000) }}",
               "type": "string"
@@ -119,7 +119,7 @@
       }
     },
     {
-      "id": "f33bc3cc-b8e0-4bb3-aae6-af090f8e9b97",
+      "id": "94a29515-9d63-4359-8436-4649e6909f75",
       "name": "Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -137,7 +137,7 @@
           },
           "conditions": [
             {
-              "id": "89303225-359c-488f-9c49-4964059d8fd8",
+              "id": "085cd296-139e-4fe5-8aac-7d3147eddb6a",
               "leftValue": "={{ $json.name }}",
               "operator": {
                 "type": "string",
@@ -146,7 +146,7 @@
               }
             },
             {
-              "id": "d4d93900-8349-4680-801f-7601922c934b",
+              "id": "712a4aab-0014-49d2-92b2-113ceb258e08",
               "leftValue": "={{ $json.email }}",
               "operator": {
                 "type": "string",
@@ -162,13 +162,124 @@
       }
     },
     {
-      "id": "930d0213-0183-4c88-bd60-82b60e99f36e",
-      "name": "Create Lead",
+      "id": "021c8adc-da3d-4109-a219-56d2bd2d44ec",
+      "name": "Recent Landing Leads",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
         960,
         40
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldYjGulyMMRFkL7"
+        },
+        "filterByFormula": "AND({Source} = 'landing', IS_AFTER(CREATED_TIME(), DATEADD(NOW(), -10, 'minutes')))",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Source"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "f5b9300f-6a9a-420b-8a3a-b5763cbec344",
+      "name": "Count Recent",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        40
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "count",
+              "field": "id"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9a5563fe-c326-4e65-9130-5885728515f4",
+      "name": "Under Limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a93893df-dc7c-4a4a-952b-4d487aae1771",
+              "leftValue": "={{ $json.count_id }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              },
+              "rightValue": 10
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "2a6bb7f2-18f6-4e2f-b5d9-13f21d53985e",
+      "name": "Respond Busy",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'יש עומס פניות כרגע, נסו שוב בעוד כמה דקות' } }}",
+        "options": {
+          "responseCode": 429
+        }
+      }
+    },
+    {
+      "id": "3f3d69d5-7836-4dcd-96a9-3ed8567b6c07",
+      "name": "Create Lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        0
       ],
       "parameters": {
         "authentication": "airtableTokenApi",
@@ -187,11 +298,11 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Name": "={{ $json.name }}",
-            "Email": "={{ $json.email }}",
-            "Company": "={{ $json.company }}",
-            "Phone": "={{ $json.phone }}",
-            "Notes": "={{ $json.message }}",
+            "Name": "={{ $('Clean Fields').first().json.name }}",
+            "Email": "={{ $('Clean Fields').first().json.email }}",
+            "Company": "={{ $('Clean Fields').first().json.company }}",
+            "Phone": "={{ $('Clean Fields').first().json.phone }}",
+            "Notes": "={{ $('Clean Fields').first().json.message }}",
             "Status": "New",
             "Source": "landing"
           },
@@ -289,12 +400,12 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "55483a64-e981-4af0-bbc2-73cc706af5e9",
+      "id": "739d6eaa-ab51-4e1d-999c-5f6a6415799f",
       "name": "Respond OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1200,
+        1920,
         0
       ],
       "parameters": {
@@ -304,17 +415,17 @@
       }
     },
     {
-      "id": "4de12ed4-7c6c-4254-ae43-a16bd6b5f831",
+      "id": "6c7c61d0-b0a7-4b2c-b9c5-07648a31e9f2",
       "name": "Notify Owner",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1440,
+        2160,
         0
       ],
       "parameters": {
         "chatId": "891820175",
-        "text": "=📥 ליד חדש מדף הנחיתה\n{{ $('Clean Fields').item.json.name }}{{ $('Clean Fields').item.json.company ? ' · ' + $('Clean Fields').item.json.company : '' }}\n{{ $('Clean Fields').item.json.email }}{{ $('Clean Fields').item.json.phone ? ' · ' + $('Clean Fields').item.json.phone : '' }}{{ $('Clean Fields').item.json.message ? '\\n\\n' + $('Clean Fields').item.json.message : '' }}",
+        "text": "=📥 ליד חדש מדף הנחיתה\n{{ $('Clean Fields').first().json.name }}{{ $('Clean Fields').first().json.company ? ' · ' + $('Clean Fields').first().json.company : '' }}\n{{ $('Clean Fields').first().json.email }}{{ $('Clean Fields').first().json.phone ? ' · ' + $('Clean Fields').first().json.phone : '' }}{{ $('Clean Fields').first().json.message ? '\\n\\n' + $('Clean Fields').first().json.message : '' }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -328,7 +439,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "ca03a04d-f299-4d27-99f0-74a2e525197b",
+      "id": "63cfb852-655b-4558-aca8-d70a1e809115",
       "name": "Respond Invalid",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -345,12 +456,12 @@
       }
     },
     {
-      "id": "1875fa20-2361-4d4b-b66b-1ca5e82b25c0",
+      "id": "d0246ea5-e069-4023-81bc-1d82014cd366",
       "name": "Respond Failed",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1200,
+        1920,
         160
       ],
       "parameters": {
@@ -362,7 +473,7 @@
       }
     },
     {
-      "id": "3ad343e1-97d5-42d0-a6f0-dce0c75c592b",
+      "id": "c4599f26-9b71-4ea4-b538-a8952bab2ba5",
       "name": "Respond OK (bot)",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -422,7 +533,7 @@
       "main": [
         [
           {
-            "node": "Create Lead",
+            "node": "Recent Landing Leads",
             "type": "main",
             "index": 0
           }
@@ -430,6 +541,46 @@
         [
           {
             "node": "Respond Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recent Landing Leads": {
+      "main": [
+        [
+          {
+            "node": "Count Recent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count Recent": {
+      "main": [
+        [
+          {
+            "node": "Under Limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Under Limit?": {
+      "main": [
+        [
+          {
+            "node": "Create Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Busy",
             "type": "main",
             "index": 0
           }
