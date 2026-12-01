@@ -59,6 +59,21 @@ python -m http.server 8765 --directory dashboard
 
 ואז פותחים בדפדפן את `http://localhost:8765/Dashboard.html`.
 
+## דף הנחיתה (`landing/`)
+
+דף שיווקי אחד (`landing/index.html`), בלי build ובלי סקריפטים חיצוניים חוץ מ-Google Fonts. הוא מציג את הסוכנים, התהליכים, מסמכי המס והארכיטקטורה, ובסופו טופס לידים.
+
+- באוויר: https://tzahisegev-sys.github.io/ai-erp/landing/
+- הטופס שולח POST ל-WF14 (`/webhook/lead`), ה-webhook הציבורי שמקבל רק לידים. אין בדף אף מפתח.
+- הכפתורים "כניסה למערכת" ו"לצפייה בהדגמה" מובילים לאפליקציה.
+- הפרומפט שממנו נבנה הדף: `landing-page-prompt.md`.
+
+הרצה מקומית:
+
+```
+python -m http.server 8766 --directory landing
+```
+
 ## השרת (`oracle-n8n/`)
 
 הסקריפט `setup.sh` מתקין על Ubuntu את Docker ואת n8n (עם Caddy ו-TLS אוטומטי), מייצר מפתח הצפנה חדש בשרת ומשתמש בכתובת sslip.io. קובץ ה-`.env` נשאר בשרת ולא נכנס ל-git.
