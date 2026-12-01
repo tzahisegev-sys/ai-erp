@@ -161,6 +161,8 @@
   .form-error { grid-column: 1 / -1; color: var(--critical); font-size: 13px; }
   #settings .dlg-body { grid-template-columns: 1fr; }
   #urlInput { direction: ltr; text-align: left; }
+  /* masked without type=password, so browsers don't treat the app as a login form and autofill the search box */
+  input.masked { -webkit-text-security: disc; text-security: disc; }
 
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: .18s; z-index: 50; max-width: 90vw; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -313,7 +315,7 @@
       <!-- ===== Generic table view ===== -->
       <section class="view" id="view-table" hidden>
         <div class="toolbar">
-          <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="חיפוש…" autocomplete="off"></div>
+          <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" name="erp-table-search" placeholder="חיפוש…" autocomplete="off" data-lpignore="true" data-1p-ignore></div>
           <select class="filter" id="statusFilter"></select>
           <div class="spacer"></div>
           <span class="hint" id="tableHint"></span>
@@ -358,8 +360,8 @@
   <div class="dlg-head"><h3>חיבור ל-n8n</h3>
     <p>הדבק את כתובת ה-Production של ה-Webhook מ-WF13 (מסתיימת ב-<code>/webhook/erp</code>). הכתובת והמפתח נשמרים רק בדפדפן הזה ולא בקובץ, כדי שלא תדלוף אם הקובץ יעלה ל-GitHub. כל קריאה וכתיבה עוברות דרך n8n, ומפתח ה-Airtable לא נמצא באפליקציה.</p></div>
   <div class="dlg-body">
-    <div class="field"><label for="urlInput">כתובת ה-Webhook</label><input id="urlInput" type="url" placeholder="https://.../webhook/erp" autocomplete="off"></div>
-    <div class="field"><label for="keyInput">מפתח גישה (X-ERP-Key)</label><input id="keyInput" type="password" placeholder="המפתח שהוגדר ב-n8n" autocomplete="off" dir="ltr">
+    <div class="field"><label for="urlInput">כתובת ה-Webhook</label><input id="urlInput" type="url" name="erp-webhook-url" placeholder="https://.../webhook/erp" autocomplete="off" data-lpignore="true" data-1p-ignore></div>
+    <div class="field"><label for="keyInput">מפתח גישה (X-ERP-Key)</label><input id="keyInput" type="text" class="masked" name="erp-app-key" placeholder="המפתח שהוגדר ב-n8n" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore dir="ltr">
       <span class="fhint">אותו ערך שהוגדר ב-credential של Header Auth ב-n8n. נשמר רק בדפדפן הזה.</span></div>
   </div>
   <div class="dlg-actions">
@@ -834,7 +836,7 @@
       const html = c.fmt ? c.fmt(v, r, curAll) : (v === undefined || v === '' ? '—' : esc(typeof v === 'number' ? nf2.format(v) : v));
       return `<td class="${c.num ? 'num-col ' : ''}${c.cls || ''}">${html}</td>`;
     }).join('') + '</tr>').join('')
-      : `<tr><td colspan="${cfg.cols.length}" class="empty">${curRows.length ? 'לא נמצאו רשומות מתאימות לחיפוש.' : `אין עדיין ${esc(cfg.title)}. לחץ על "${esc(cfg.single)} חדש${cfg.single.endsWith('ה') ? 'ה' : ''}" כדי להוסיף.`}</td></tr>`;
+      : `<tr><td colspan="${cfg.cols.length}" class="empty">${curRows.length ? `אין רשומות שמתאימות ${[st.q ? `לחיפוש "${esc(st.q)}"` : '', st.filter ? 'לסינון שנבחר' : ''].filter(Boolean).join(' ול')}. <button type="button" class="btn sm" data-clear-search>הצג הכל (${nf.format(curRows.length)})</button>` : `אין עדיין ${esc(cfg.title)}. לחץ על "${esc(cfg.single)} חדש${cfg.single.endsWith('ה') ? 'ה' : ''}" כדי להוסיף.`}</td></tr>`;
     $('dataTable').innerHTML = head + '<tbody>' + body + '</tbody>';
     $('tableFoot').textContent = rows.length === curRows.length ? `${nf.format(rows.length)} רשומות`
       : `מציג ${nf.format(Math.min(rows.length, LIMIT))} מתוך ${nf.format(curRows.length)} רשומות`;
@@ -857,6 +859,10 @@
   }
 
   $('dataTable').addEventListener('click', e => {
+    if (e.target.closest('[data-clear-search]')) {
+      tstate[curView].q = ''; tstate[curView].filter = ''; $('q').value = ''; $('statusFilter').value = '';
+      return renderTable(curView);
+    }
     const cb = e.target.closest('[data-convert]');
     if (cb) { e.stopPropagation(); return convertLead(curRows.find(r => r.id === cb.dataset.convert), cb); }
     const th = e.target.closest('th[data-sort]');
@@ -1126,7 +1132,7 @@
       if (cfg.enrich) cfg.enrich(curRows, all);
       setupFilter(view); renderTable(view); stamp();
       $('tableHint').textContent = 'לחיצה על שורה פותחת עריכה';
-    } catch (e) { loadError(e); $('dataTable').innerHTML = ''; }
+    } catch (e) { loadError(e); $('dataTable').innerHTML = ''; $('tableFoot').textContent = ''; }
   }
 
   const route = () => showView(location.hash.slice(1) || 'dashboard');
