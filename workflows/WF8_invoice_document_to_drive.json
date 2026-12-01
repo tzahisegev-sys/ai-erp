@@ -1,0 +1,466 @@
+{
+  "id": "ERPwf08InvoiceDoc",
+  "name": "WF8 - הפקת מסמך חשבונית והעלאה לדרייב",
+  "nodes": [
+    {
+      "id": "f26aaf71-3da2-4f92-ad32-b52d651d85fa",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "content": "## WF8 · הפקת חשבונית\nכל דקה לוקח **חשבונית אחת** בסטטוס Queued, נותן מספר רץ (INV-1001...),\nבונה HTML בעברית (צומת \"בניית HTML\"), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\nPDF: בדרייב → פתיחה באמצעות Google Docs → File → Download → PDF.\n\n**צריך:** Airtable, Google Drive.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "ad181135-11ff-4a2e-875c-41a09edb30e8",
+      "name": "Every Minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "50bcfcd2-66c9-4d98-b3ef-cf25ec912abc",
+      "name": "Get Queued Invoice",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "filterByFormula": "{Status} = 'Queued'",
+        "returnAll": false,
+        "options": {},
+        "limit": 1,
+        "sort": {
+          "property": [
+            {
+              "field": "Created",
+              "direction": "asc"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "4e397233-6282-42f4-b70b-accf3266fbb3",
+      "name": "Invoices Up To This One",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "filterByFormula": "=AND({Status} != 'Invalid', DATETIME_DIFF({Created}, DATETIME_PARSE('{{ $json.Created }}'), 'seconds') <= 0)",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "InvoiceNumber"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "0f9e44cb-577f-44ad-bdbd-d81e123650d5",
+      "name": "Running Number",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "count",
+              "field": "id"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f87a13f0-12ad-40d2-97fc-f347fbcfe553",
+      "name": "בניית HTML",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "39cb55f0-0b43-48d4-a717-cd72b071d64f",
+              "name": "invoiceNumber",
+              "value": "=INV-{{ 1000 + $json.count_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "204ea9d1-42f8-4109-a6da-cfe55d1d7eff",
+      "name": "HTML Body",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d6d082ae-9104-495b-819a-1e4fa6c23239",
+              "name": "html",
+              "value": "=<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{{ $json.invoiceNumber }}</title>\n<style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;color:#222}\nh1{margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}\ntd,th{border:1px solid #ccc;padding:8px;text-align:right}.total{font-weight:bold;font-size:1.2em}</style></head>\n<body>\n<h1>ציוד מגן לכל</h1><p>עוסק מורשה 000000000 · רחוב הדוגמה 1, תל אביב</p>\n<h2>חשבונית מס / קבלה {{ $json.invoiceNumber }}</h2>\n<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לקוח: {{ $('Get Queued Invoice').first().json.CustomerId }}</p>\n<table>\n<tr><th>תיאור</th><th>סכום (₪)</th></tr>\n<tr><td>סכום לפני מע\"מ</td><td>{{ Number($('Get Queued Invoice').first().json.Amount).toFixed(2) }}</td></tr>\n<tr><td>מע\"מ 18%</td><td>{{ Number($('Get Queued Invoice').first().json.VatAmount).toFixed(2) }}</td></tr>\n<tr class=\"total\"><td>סה\"כ לתשלום</td><td>{{ Number($('Get Queued Invoice').first().json.Total).toFixed(2) }}</td></tr>\n</table>\n<p>מסמך זה הופק אוטומטית.</p>\n</body></html>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "a58ed395-04a4-4a84-9605-9b6b792e5166",
+      "name": "Encode",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5ae38e17-ebd5-4170-a339-3d8d947adbac",
+              "name": "fileBase64",
+              "value": "={{ $json.html.base64Encode() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "edae9a16-25a2-4485-b4fc-ef08265a4c39",
+      "name": "Convert to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "fileBase64",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "={{ $json.invoiceNumber }}.html",
+          "mimeType": "text/html"
+        }
+      }
+    },
+    {
+      "id": "6db2b917-6cc5-49c3-937b-14070b2b8f5b",
+      "name": "Upload to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "name": "={{ $('בניית HTML').first().json.invoiceNumber }}.html",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "P9J6UPZBpHpwNiuk",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "814f0b58-145f-461e-8395-41a79cd6478c",
+      "name": "Save Link",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Get Queued Invoice').first().json.id }}",
+            "InvoiceNumber": "={{ $('בניית HTML').first().json.invoiceNumber }}",
+            "PdfUrl": "=https://drive.google.com/file/d/{{ $json.id }}/view",
+            "Status": "Issued"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "InvoiceNumber",
+              "displayName": "InvoiceNumber",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Minute": {
+      "main": [
+        [
+          {
+            "node": "Get Queued Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Queued Invoice": {
+      "main": [
+        [
+          {
+            "node": "Invoices Up To This One",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoices Up To This One": {
+      "main": [
+        [
+          {
+            "node": "Running Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Running Number": {
+      "main": [
+        [
+          {
+            "node": "בניית HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בניית HTML": {
+      "main": [
+        [
+          {
+            "node": "HTML Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML Body": {
+      "main": [
+        [
+          {
+            "node": "Encode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Upload to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to Drive": {
+      "main": [
+        [
+          {
+            "node": "Save Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  }
+}

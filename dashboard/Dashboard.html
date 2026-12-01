@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ציוד מגן לכל · מערכת ERP</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --card: #ffffff;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --accent: #2a78d6;
+    --accent-soft: #cde2fb;
+    --accent-ink: #1c5cab;
+    --good-text: #006300;
+    --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+    --radius: 14px;
+    --side: 224px;
+    --font: system-ui, -apple-system, "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+  a { color: var(--accent-ink); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; cursor: pointer; }
+  svg.i { width: 16px; height: 16px; flex: none; }
+
+  /* ---------- shell ---------- */
+  .shell { display: grid; grid-template-columns: var(--side) 1fr; min-height: 100vh; }
+  aside { background: var(--card); border-inline-end: 1px solid var(--border); padding: 18px 12px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; padding: 4px 8px 18px; }
+  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 700; flex: none; }
+  .brand small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .nav-label { color: var(--muted); font-size: 11.5px; padding: 12px 10px 4px; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: var(--ink-2); font-size: 14px; }
+  nav a:hover { background: var(--page); text-decoration: none; color: var(--ink); }
+  nav a.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  nav a .count { margin-inline-start: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  nav a.active .count { color: var(--accent-ink); }
+  aside .foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+  .demo-badge { background: #fff4d6; color: #6b4a00; border: 1px solid #f3dc9b; padding: 3px 10px; border-radius: 999px; font-size: 12px; align-self: flex-start; }
+
+  .content { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 4; }
+  .topbar h1 { font-size: 19px; font-weight: 650; margin: 0; }
+  .topbar .sub { color: var(--muted); font-size: 12.5px; }
+  .spacer { flex: 1; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  main { padding: 22px 28px 48px; max-width: 1280px; width: 100%; }
+
+  .btn { border: 1px solid var(--border); background: var(--card); color: var(--ink); padding: 7px 12px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn:hover { background: var(--page); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn.primary:hover { background: #256abf; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+
+  .banner { display: none; background: #fdecec; border: 1px solid #f3c2c2; color: #7a1d1d; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; }
+  .banner.show { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ---------- dashboard ---------- */
+  .grid { display: grid; gap: 16px; }
+  .kpis { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+  .row2 { grid-template-columns: 2fr 1fr; margin-top: 16px; }
+  .row3 { grid-template-columns: 1fr 1.6fr; margin-top: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
+  .card h2 { font-size: 14.5px; font-weight: 600; margin: 0; }
+  .card .card-sub { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
+  .card-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 30px; font-weight: 650; margin-top: 6px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  .tile.hero .value { font-size: 46px; letter-spacing: -1px; }
+  .tile .foot { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  .delta { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; }
+  .delta.up { color: var(--good-text); } .delta.down { color: var(--critical); } .delta.flat { color: var(--muted); }
+  .tile .icon { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; float: left; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .tick { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .gridline { stroke: var(--grid); stroke-width: 1; }
+  .baseline { stroke: var(--axis); stroke-width: 1; }
+  .bar { fill: var(--accent); }
+  .hit { fill: transparent; }
+  .val { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .08s; z-index: 3; }
+  .empty { color: var(--muted); text-align: center; padding: 38px 10px; font-size: 13px; }
+  .hbars { display: flex; flex-direction: column; gap: 12px; }
+  .hrow { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 10px; }
+  .hrow .name { color: var(--ink-2); font-size: 13px; }
+  .hrow .track { height: 14px; }
+  .hrow .fill { display: block; height: 14px; background: var(--accent); border-radius: 4px 0 0 4px; min-width: 2px; }
+  .hrow .num { font-weight: 600; font-variant-numeric: tabular-nums; text-align: left; }
+  details.table-view { margin-top: 12px; }
+  details.table-view summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+  .tasks { list-style: none; margin: 0; padding: 0; }
+  .tasks li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--grid); }
+  .tasks li:last-child { border-bottom: none; }
+  .tasks .box { width: 18px; height: 18px; border: 1.5px solid var(--axis); border-radius: 5px; flex: none; background: none; padding: 0; }
+  .tasks .box:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .tasks .t { flex: 1; }
+  .tasks .s { color: var(--muted); font-size: 12px; }
+
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: right; color: var(--muted); font-weight: 500; font-size: 12px; padding: 0 10px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  td { padding: 10px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .num-col { text-align: left; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; color: var(--ink-2); }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .search { position: relative; flex: 1; min-width: 220px; max-width: 380px; }
+  .search input { width: 100%; padding: 8px 34px 8px 12px; border: 1px solid var(--border); border-radius: 9px; font: inherit; background: var(--card); }
+  .search svg { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  select.filter { padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font: inherit; background: var(--card); color: var(--ink); }
+  .data-card { padding: 6px 8px 8px; }
+  .data-card table th { padding-top: 12px; position: sticky; top: 0; background: var(--card); }
+  .data-card th.sortable { cursor: pointer; user-select: none; }
+  .data-card th.sortable:hover { color: var(--ink); }
+  .data-card th .arrow { font-size: 10px; margin-inline-start: 3px; }
+  .data-card tbody tr { cursor: pointer; }
+  .data-card td { white-space: nowrap; }
+  .cust small { display: block; color: var(--muted); font-size: 11.5px; font-family: ui-monospace, Consolas, monospace; }
+  .data-card tbody tr:hover td { background: #f6f8fb; }
+  .table-scroll { overflow-x: auto; }
+  .table-foot { color: var(--muted); font-size: 12.5px; padding: 10px 10px 4px; display: flex; gap: 10px; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  .clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- dialogs & forms ---------- */
+  dialog { border: 1px solid var(--border); border-radius: 16px; padding: 0; width: min(560px, 94vw); color: var(--ink); }
+  dialog::backdrop { background: rgba(11,11,11,.35); }
+  .dlg-head { padding: 18px 22px 0; }
+  .dlg-head h3 { margin: 0; font-size: 17px; }
+  .dlg-head p { color: var(--ink-2); margin: 4px 0 0; font-size: 13px; }
+  .dlg-body { padding: 16px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; max-height: 64vh; overflow: auto; }
+  .dlg-actions { display: flex; gap: 8px; padding: 14px 22px 18px; border-top: 1px solid var(--grid); }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+  .field label .req { color: var(--critical); }
+  .field input, .field select, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--axis); border-radius: 9px; font: inherit; background: #fff; color: var(--ink); }
+  .field textarea { min-height: 76px; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .field input[readonly] { background: var(--page); color: var(--ink-2); }
+  .field input.bad, .field select.bad { border-color: var(--critical); }
+  .field .fhint { font-size: 12px; color: var(--muted); }
+  .form-note { grid-column: 1 / -1; background: #f2f7fd; border: 1px solid #d6e6fa; color: #1c4a80; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; }
+  .form-error { grid-column: 1 / -1; color: var(--critical); font-size: 13px; }
+  #settings .dlg-body { grid-template-columns: 1fr; }
+  #urlInput { direction: ltr; text-align: left; }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: .18s; z-index: 50; max-width: 90vw; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { background: #8f2020; }
+
+  /* ---------- chat ---------- */
+  .chat { display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 420px; padding: 0; overflow: hidden; }
+  .chat-log { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 76%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; line-height: 1.55; }
+  .msg.user { align-self: flex-start; background: var(--accent); color: #fff; border-start-start-radius: 4px; }
+  .msg.bot { align-self: flex-end; background: var(--page); border: 1px solid var(--border); border-start-end-radius: 4px; }
+  .msg.err { align-self: center; background: #fdecec; color: #7a1d1d; font-size: 13px; }
+  .msg .who { display: block; font-size: 11.5px; opacity: .7; margin-bottom: 2px; }
+  .typing span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin: 0 2px; animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .chat-welcome { margin: auto; text-align: center; color: var(--ink-2); max-width: 460px; }
+  .chat-welcome h2 { font-size: 17px; margin: 0 0 6px; color: var(--ink); }
+  .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+  .suggest button { border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 6px 12px; color: var(--ink-2); font-size: 13px; }
+  .suggest button:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .chat-input { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--grid); background: var(--card); }
+  .chat-input textarea { flex: 1; resize: none; border: 1px solid var(--axis); border-radius: 10px; padding: 10px 12px; font: inherit; height: 44px; max-height: 140px; }
+  .chat-input textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  .skeleton td { color: transparent; }
+  .skeleton td span { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #f0efec, #f7f6f3, #f0efec); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+
+  @media (max-width: 1100px) { .kpis { grid-template-columns: 1fr 1fr; } .row2, .row3 { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) {
+    .shell { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: 8px; border-inline-end: none; border-bottom: 1px solid var(--border); }
+    aside .brand, .nav-label, aside .foot { display: none; }
+    nav { display: contents; }
+    nav a { white-space: nowrap; }
+    nav a .count { display: none; }
+    main, .topbar { padding-inline: 16px; }
+    .dlg-body { grid-template-columns: 1fr; }
+    .msg { max-width: 92%; }
+  }
+  @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></symbol>
+    <symbol id="i-lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  </defs>
+</svg>
+
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="logo">צ</div><div>ציוד מגן לכל<small>מערכת ERP</small></div></div>
+    <nav id="nav">
+      <a href="#dashboard" data-view="dashboard"><svg class="i"><use href="#i-home"/></svg>סקירה כללית</a>
+      <div class="nav-label">טבלאות</div>
+      <a href="#customers" data-view="customers"><svg class="i"><use href="#i-users"/></svg>לקוחות<span class="count" data-count="customers"></span></a>
+      <a href="#leads" data-view="leads"><svg class="i"><use href="#i-lead"/></svg>לידים<span class="count" data-count="leads"></span></a>
+      <a href="#orders" data-view="orders"><svg class="i"><use href="#i-cart"/></svg>הזמנות<span class="count" data-count="orders"></span></a>
+      <a href="#invoices" data-view="invoices"><svg class="i"><use href="#i-doc"/></svg>חשבוניות<span class="count" data-count="invoices"></span></a>
+      <a href="#products" data-view="products"><svg class="i"><use href="#i-box"/></svg>מוצרים<span class="count" data-count="products"></span></a>
+      <a href="#tasks" data-view="tasks"><svg class="i"><use href="#i-check"/></svg>משימות<span class="count" data-count="tasks"></span></a>
+      <div class="nav-label">עוזר</div>
+      <a href="#chat" data-view="chat"><svg class="i"><use href="#i-chat"/></svg>צ'אט עם הסוכן</a>
+    </nav>
+    <div class="foot">
+      <span id="demoBadge" class="demo-badge" hidden>נתוני דוגמה</span>
+      <button class="btn ghost" id="settingsBtn"><svg class="i"><use href="#i-gear"/></svg>הגדרות חיבור</button>
+    </div>
+  </aside>
+
+  <div class="content">
+    <div class="topbar">
+      <div><h1 id="viewTitle">סקירה כללית</h1><div class="sub" id="viewSub"></div></div>
+      <div class="spacer"></div>
+      <span class="meta" id="updated"></span>
+      <button class="btn" id="refreshBtn" title="רענון"><svg class="i"><use href="#i-refresh"/></svg>רענון</button>
+      <button class="btn primary" id="newBtn" hidden><svg class="i"><use href="#i-plus"/></svg><span id="newBtnLabel">חדש</span></button>
+    </div>
+
+    <main>
+      <div class="banner" id="banner"></div>
+
+      <!-- ===== Dashboard ===== -->
+      <section class="view" id="view-dashboard">
+        <div class="grid kpis">
+          <div class="card tile hero">
+            <div class="label">הכנסות החודש</div>
+            <div class="value" id="kRevenue">—</div>
+            <div class="foot"><span class="delta flat" id="kRevenueDelta">—</span> <span id="kRevenueVs"></span></div>
+          </div>
+          <div class="card tile">
+            <div class="icon"><svg class="i"><use href="#i-doc"/></svg></div>
+            <div class="label">חשבוניות פתוחות</div>
+            <div class="value" id="kOpen">—</div>
+            <div class="foot" id="kOpenSum">—</div>
+          </div>
+          <div class="card tile">
+            <div class="icon"><svg class="i"><use href="#i-lead"/></svg></div>
+            <div class="label">לידים חדשים החודש</div>
+            <div class="value" id="kLeads">—</div>
+            <div class="foot" id="kLeadsFoot">—</div>
+          </div>
+          <div class="card tile">
+            <div class="icon"><svg class="i"><use href="#i-check"/></svg></div>
+            <div class="label">משימות פתוחות</div>
+            <div class="value" id="kTasks">—</div>
+            <div class="foot" id="kTasksFoot">—</div>
+          </div>
+        </div>
+        <div class="grid row2">
+          <div class="card">
+            <div class="card-head"><div><h2>הכנסות לפי חודש</h2><p class="card-sub">6 חודשים אחרונים · ₪ כולל מע"מ · חשבוניות שהופקו או שולמו</p></div></div>
+            <div class="chart" id="revChart"></div>
+            <details class="table-view"><summary>הצג כטבלה</summary><table id="revTable"></table></details>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2>לידים לפי סטטוס</h2><p class="card-sub" id="leadsSub">כל הלידים</p></div></div>
+            <div id="leadsChart"></div>
+          </div>
+        </div>
+        <div class="grid row3">
+          <div class="card">
+            <div class="card-head"><div><h2>משימות להיום</h2><p class="card-sub">לחיצה על הריבוע מסמנת כבוצע</p></div></div>
+            <ul class="tasks" id="tasksList"></ul>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2>חשבוניות אחרונות</h2><p class="card-sub">המסמכים נשמרים ב-Google Drive</p></div><div class="spacer"></div><a href="#invoices" class="hint">לכל החשבוניות ←</a></div>
+            <div class="table-scroll"><table>
+              <thead><tr><th>מספר</th><th>לקוח</th><th>תאריך</th><th>סטטוס</th><th class="num-col">סה"כ</th><th>מסמך</th></tr></thead>
+              <tbody id="invTable"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Generic table view ===== -->
+      <section class="view" id="view-table" hidden>
+        <div class="toolbar">
+          <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="חיפוש…" autocomplete="off"></div>
+          <select class="filter" id="statusFilter"></select>
+          <div class="spacer"></div>
+          <span class="hint" id="tableHint"></span>
+        </div>
+        <div class="card data-card">
+          <div class="table-scroll"><table id="dataTable"></table></div>
+          <div class="table-foot" id="tableFoot"></div>
+        </div>
+      </section>
+
+      <!-- ===== Chat ===== -->
+      <section class="view" id="view-chat" hidden>
+        <div class="card chat">
+          <div class="chat-log" id="chatLog"></div>
+          <form class="chat-input" id="chatForm">
+            <textarea id="chatText" placeholder="שאל את הסוכן… (Enter לשליחה, Shift+Enter לשורה חדשה)" rows="1"></textarea>
+            <button class="btn primary" id="chatSend" type="submit"><svg class="i"><use href="#i-send"/></svg>שלח</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- record form -->
+<dialog id="formDlg">
+  <form method="dialog" id="recForm" novalidate>
+    <div class="dlg-head"><h3 id="formTitle"></h3><p id="formSub"></p></div>
+    <div class="dlg-body" id="formBody"></div>
+    <div class="dlg-actions">
+      <button class="btn primary" id="formSave" type="submit">שמירה</button>
+      <button class="btn" type="button" id="formCancel">ביטול</button>
+      <div class="spacer"></div>
+      <a id="formAirtable" class="hint" hidden></a>
+    </div>
+  </form>
+</dialog>
+
+<!-- settings -->
+<dialog id="settings">
+  <div class="dlg-head"><h3>חיבור ל-n8n</h3>
+    <p>הדבק את כתובת ה-Production של ה-Webhook מ-WF13 (מסתיימת ב-<code>/webhook/erp</code>). הכתובת נשמרת רק בדפדפן הזה ולא בקובץ, כדי שלא תדלוף אם הקובץ יעלה ל-GitHub. כל קריאה וכתיבה עוברות דרך n8n, ומפתח ה-Airtable לא נמצא באפליקציה.</p></div>
+  <div class="dlg-body"><input id="urlInput" type="url" placeholder="https://.../webhook/erp" autocomplete="off"></div>
+  <div class="dlg-actions">
+    <button class="btn primary" id="saveUrl">שמור וטען</button>
+    <button class="btn" id="demoBtn">הצג נתוני דוגמה</button>
+    <button class="btn" id="closeSettings">סגור</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const LS_KEY = 'erp.webhookUrl', CHAT_KEY = 'erp.chat';
+  const $ = id => document.getElementById(id);
+  let demo = new URLSearchParams(location.search).has('demo');
+
+  // ---------------- formatting ----------------
+  const nf = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 });
+  const nf2 = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 });
+  const ils = v => '₪' + nf.format(Math.round(+v || 0));
+  const ils2 = v => (v === '' || v == null || isNaN(+v)) ? '—' : '₪' + nf2.format(+v);
+  const ilsCompact = v => v >= 1e6 ? '₪' + (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
+                       : v >= 1e4 ? '₪' + Math.round(v / 1e3) + 'K' : ils(v);
+  const fmtDate = d => { d = new Date(d); return isNaN(d) ? '—' : d.toLocaleDateString('en-GB'); };   // dd/mm/yyyy
+  const monthName = d => d.toLocaleDateString('he-IL', { month: 'short' });
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? String(u) : '';
+
+  // ---------------- statuses ----------------
+  const ST = {
+    Invoices: { Queued: ['ממתינה להפקה', 'var(--warning)'], Issued: ['הופקה', 'var(--accent)'], Paid: ['שולמה', 'var(--good)'], Invalid: ['לא תקינה', 'var(--critical)'] },
+    Leads:    { New: ['חדש', 'var(--accent)'], Contacted: ['נשלח מייל', 'var(--warning)'], Replied: ['השיב', 'var(--good)'], Duplicate: ['כפילות', 'var(--muted)'] },
+    Orders:   { New: ['חדשה', 'var(--accent)'], Processing: ['בטיפול', 'var(--warning)'], Shipped: ['נשלחה', 'var(--good)'], Cancelled: ['בוטלה', 'var(--critical)'] },
+    Tasks:    { Open: ['פתוחה', 'var(--accent)'], 'In progress': ['בביצוע', 'var(--warning)'], Done: ['בוצעה', 'var(--good)'] },
+  };
+  const statusChip = (table, v, emptyLabel = 'חדשה') => {
+    const s = (ST[table] || {})[v];
+    const [he, color] = s || [v || emptyLabel, 'var(--muted)'];
+    return `<span class="chip"><i style="background:${color}"></i>${esc(he)}</span>`;
+  };
+  const statusOptions = t => Object.entries(ST[t]).map(([v, [he]]) => ({ v, he }));
+  const DONE = new Set(['done', 'בוצע', 'בוצעה', 'הושלם', 'completed', 'closed']);
+  const isDone = t => DONE.has(String(t.Status || '').trim().toLowerCase());
+
+  // ---------------- table configuration ----------------
+  const price = p => +(p['Sale price'] || p['Regular price'] || 0);
+  const VIEWS = {
+    customers: {
+      table: 'Customers', title: 'לקוחות', single: 'לקוח', idField: 'CustomerId', prefix: 'CUST-',
+      sub: 'המזהה (CUST-0001) משמש בחשבוניות ובהזמנות',
+      cols: [
+        { f: 'CustomerId', l: 'מזהה', cls: 'mono' }, { f: 'Name', l: 'שם' }, { f: 'Company', l: 'חברה' },
+        { f: 'Email', l: 'אימייל', fmt: v => v ? `<span class="ltr">${esc(v)}</span>` : '—' },
+        { f: 'Phone', l: 'טלפון', fmt: v => v ? `<span class="ltr">${esc(v)}</span>` : '—' },
+        { f: 'City', l: 'עיר' },
+        { f: '_invoiced', l: 'חויב (כולל מע"מ)', num: true, fmt: v => v ? ils(v) : '—' },
+        { f: 'created', l: 'נוצר', fmt: fmtDate },
+      ],
+      search: ['CustomerId', 'Name', 'Company', 'Email', 'Phone', 'City'],
+      filter: { f: 'City', all: 'כל הערים', dynamic: true },
+      needs: ['Invoices'],
+      enrich(rows, all) {
+        const inv = all.Invoices || [];
+        rows.forEach(r => r._invoiced = inv.filter(i => i.CustomerId === r.CustomerId && (i.Status === 'Issued' || i.Status === 'Paid'))
+                                         .reduce((s, i) => s + (+i.Total || 0), 0));
+      },
+      form: [
+        { f: 'CustomerId', l: 'מזהה לקוח', auto: true },
+        { f: 'Name', l: 'שם איש קשר', req: true },
+        { f: 'Company', l: 'חברה' },
+        { f: 'Email', l: 'אימייל', type: 'email', ltr: true },
+        { f: 'Phone', l: 'טלפון', type: 'tel', ltr: true },
+        { f: 'City', l: 'עיר' },
+        { f: 'Notes', l: 'הערות', type: 'textarea', full: true },
+      ],
+    },
+    leads: {
+      table: 'Leads', title: 'לידים', single: 'ליד',
+      sub: 'ליד חדש עובר בדיקת כפילויות (WF2), ולידים בסטטוס חדש מקבלים מייל מסוכן המכירות (WF3)',
+      cols: [
+        { f: 'Name', l: 'שם' }, { f: 'Company', l: 'חברה' },
+        { f: 'Email', l: 'אימייל', fmt: v => v ? `<span class="ltr">${esc(v)}</span>` : '—' },
+        { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Leads', v, 'חדש') },
+        { f: 'created', l: 'נוצר', fmt: fmtDate },
+      ],
+      search: ['Name', 'Company', 'Email'],
+      filter: { f: 'Status', all: 'כל הסטטוסים', options: statusOptions('Leads'), emptyIs: 'New' },
+      form: [
+        { f: 'Name', l: 'שם', req: true },
+        { f: 'Email', l: 'אימייל', type: 'email', req: true, ltr: true },
+        { f: 'Company', l: 'חברה', full: true },
+        { f: 'Status', l: 'סטטוס', type: 'select', options: statusOptions('Leads'), def: 'New', editOnly: true },
+      ],
+      createNote: 'השמירה יוצרת רשומה ב-Airtable. WF2 יבדוק כפילות לפי אימייל תוך כדקה.',
+    },
+    orders: {
+      table: 'Orders', title: 'הזמנות', single: 'הזמנה', idField: 'OrderId', prefix: 'ORD-',
+      sub: 'המחיר נלקח מקטלוג המוצרים ברגע יצירת ההזמנה',
+      cols: [
+        { f: 'OrderId', l: 'מספר', cls: 'mono' },
+        { f: 'CustomerId', l: 'לקוח', fmt: (v, r, all) => customerLabel(v, all) },
+        { f: 'ProductName', l: 'מוצר', cls: 'clip', fmt: (v, r) => esc(v || r.SKU || '—') },
+        { f: 'Quantity', l: 'כמות', num: true },
+        { f: 'Total', l: 'סה"כ', num: true, fmt: v => ils2(v) },
+        { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Orders', v) },
+        { f: 'created', l: 'תאריך', fmt: fmtDate },
+      ],
+      search: ['OrderId', 'CustomerId', 'SKU', 'ProductName'],
+      filter: { f: 'Status', all: 'כל הסטטוסים', options: statusOptions('Orders'), emptyIs: 'New' },
+      needs: ['Customers', 'Products'],
+      form: [
+        { f: 'OrderId', l: 'מספר הזמנה', auto: true },
+        { f: 'CustomerId', l: 'לקוח', type: 'customer', req: true },
+        { f: 'SKU', l: 'מוצר (מק"ט)', type: 'product', req: true, full: true },
+        { f: 'ProductName', l: 'שם מוצר', readonly: true, send: true, full: true },
+        { f: 'Quantity', l: 'כמות', type: 'number', req: true, def: 1, min: 1 },
+        { f: 'UnitPrice', l: 'מחיר ליחידה (₪)', type: 'number', step: '0.01', req: true },
+        { f: 'Total', l: 'סה"כ (₪)', type: 'number', readonly: true, send: true },
+        { f: 'Status', l: 'סטטוס', type: 'select', options: statusOptions('Orders'), def: 'New' },
+        { f: 'Notes', l: 'הערות', type: 'textarea', full: true },
+      ],
+    },
+    invoices: {
+      table: 'Invoices', title: 'חשבוניות', single: 'חשבונית',
+      sub: 'WF1 מאמת ומחשב מע"מ 18%, WF8 מפיק מספר רץ ומסמך ב-Google Drive',
+      cols: [
+        { f: 'InvoiceNumber', l: 'מספר', cls: 'mono', fmt: v => esc(v || '—') },
+        { f: 'CustomerId', l: 'לקוח', fmt: (v, r, all) => customerLabel(v, all) },
+        { f: 'Amount', l: 'לפני מע"מ', num: true, fmt: v => ils2(v) },
+        { f: 'VatAmount', l: 'מע"מ', num: true, fmt: v => ils2(v) },
+        { f: 'Total', l: 'סה"כ', num: true, fmt: v => ils2(v) },
+        { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Invoices', v) },
+        { f: 'created', l: 'תאריך', fmt: fmtDate },
+        { f: 'PdfUrl', l: 'מסמך', nosort: true, fmt: v => safeUrl(v) ? `<a href="${esc(safeUrl(v))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">פתח ב-Drive ↗</a>` : '<span class="hint">—</span>' },
+      ],
+      search: ['InvoiceNumber', 'CustomerId'],
+      filter: { f: 'Status', all: 'כל הסטטוסים', options: statusOptions('Invoices') },
+      needs: ['Customers'],
+      form: [
+        { f: 'CustomerId', l: 'לקוח', type: 'customer', req: true, createOnly: true },
+        { f: 'Amount', l: 'סכום לפני מע"מ (₪)', type: 'number', step: '0.01', req: true, min: 0.01, createOnly: true },
+        { f: 'InvoiceNumber', l: 'מספר חשבונית', readonly: true, editOnly: true },
+        { f: 'Total', l: 'סה"כ כולל מע"מ', readonly: true, editOnly: true, fmt: v => ils2(v) },
+        { f: 'Status', l: 'סטטוס', type: 'select', options: statusOptions('Invoices'), editOnly: true },
+        { f: 'PdfUrl', l: 'קישור למסמך', readonly: true, editOnly: true, full: true, ltr: true },
+      ],
+      createNote: 'מזינים רק לקוח וסכום. n8n ישלים את השאר: WF1 יחשב מע"מ 18% ויעביר לתור, ו-WF8 יפיק מספר רץ ומסמך ב-Drive. זה לוקח כ-1–2 דקות.',
+      editNote: 'סכומים ומספר החשבונית נקבעים ב-n8n ולא נערכים כאן. אחרי שהלקוח שילם, משנים את הסטטוס ל"שולמה".',
+    },
+    products: {
+      table: 'Products', title: 'מוצרים', single: 'מוצר',
+      sub: 'אחרי שינוי בקטלוג מריצים את WF7 כדי לעדכן את הסוכנים',
+      cols: [
+        { f: 'SKU', l: 'מק"ט', cls: 'mono' }, { f: 'Name', l: 'שם', cls: 'clip' },
+        { f: '_price', l: 'מחיר', num: true, fmt: (v, r) => r['Sale price'] && r['Regular price'] && +r['Sale price'] < +r['Regular price']
+            ? `${ils2(r['Sale price'])} <s class="hint">${ils2(r['Regular price'])}</s>` : ils2(v) },
+        { f: 'Stock', l: 'מלאי', num: true, fmt: v => v === undefined || v === '' ? '—'
+            : +v <= 0 ? `<span class="chip"><i style="background:var(--critical)"></i>אזל</span>`
+            : +v <= 5 ? `<span class="chip"><i style="background:var(--warning)"></i>${nf.format(v)}</span>` : nf.format(v) },
+        { f: 'Brand', l: 'מותג' }, { f: 'Categories', l: 'קטגוריה', cls: 'clip' },
+      ],
+      search: ['SKU', 'Name', 'Brand', 'Categories', 'Short description'],
+      filter: { f: 'Brand', all: 'כל המותגים', dynamic: true },
+      enrich(rows) { rows.forEach(r => r._price = price(r)); },
+      defaultSort: ['Name', 1],
+      form: [
+        { f: 'SKU', l: 'מק"ט', req: true, ltr: true },
+        { f: 'Name', l: 'שם מוצר', req: true },
+        { f: 'Brand', l: 'מותג' },
+        { f: 'Categories', l: 'קטגוריה' },
+        { f: 'Regular price', l: 'מחיר רגיל (₪)', type: 'number', step: '0.01' },
+        { f: 'Sale price', l: 'מחיר מבצע (₪)', type: 'number', step: '0.01' },
+        { f: 'Stock', l: 'מלאי', type: 'number', min: 0 },
+        { f: 'Short description', l: 'תיאור קצר', type: 'textarea', full: true },
+      ],
+      createNote: 'הסוכנים (צ\'אט ובוט הלקוחות) רואים את המוצר רק אחרי הרצה של WF7 ב-n8n.',
+      editNote: 'הסוכנים (צ\'אט ובוט הלקוחות) יראו את השינוי רק אחרי הרצה של WF7 ב-n8n.',
+    },
+    tasks: {
+      table: 'Tasks', title: 'משימות', single: 'משימה',
+      sub: 'משימות פתוחות מופיעות בסקירה הכללית',
+      cols: [
+        { f: 'Title', l: 'משימה' },
+        { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Tasks', v, 'פתוחה') },
+      ],
+      search: ['Title'],
+      filter: { f: 'Status', all: 'כל הסטטוסים', options: statusOptions('Tasks'), emptyIs: 'Open' },
+      defaultSort: ['Status', 1],
+      form: [
+        { f: 'Title', l: 'משימה', req: true, full: true },
+        { f: 'Status', l: 'סטטוס', type: 'select', options: statusOptions('Tasks'), def: 'Open' },
+      ],
+    },
+  };
+  const VIEW_BY_TABLE = Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [v.table, k]));
+
+  function customerLabel(id, all) {
+    if (!id) return '—';
+    const c = (all.Customers || []).find(x => x.CustomerId === id);
+    return c ? `<span class="cust">${esc(c.Company || c.Name)}<small>${esc(id)}</small></span>` : `<span class="mono">${esc(id)}</span>`;
+  }
+
+  // ---------------- data layer ----------------
+  const cache = {};                                 // table -> { rows, at }
+  const TTL = 60_000;
+  const webhook = () => localStorage.getItem(LS_KEY);
+
+  async function call(body) {
+    const r = await fetch(webhook(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let j = null; try { j = await r.json(); } catch {}
+    if (!r.ok || (j && j.ok === false)) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+  const toRow = x => ({ id: x.id, created: x.createdTime, ...x.fields });
+
+  async function getTable(table, force) {
+    const c = cache[table];
+    if (!force && c && Date.now() - c.at < TTL) return c.rows;
+    let rows;
+    if (demo) rows = DEMO()[table] || [];
+    else rows = ((await call({ action: 'list', table })).records || []).map(toRow);
+    cache[table] = { rows, at: Date.now() };
+    updateCount(table);
+    return rows;
+  }
+  async function getMany(tables, force) {
+    const out = {};
+    // Airtable allows ~5 req/s; n8n proxies each list call, so cap parallelism at 3
+    for (let i = 0; i < tables.length; i += 3)
+      await Promise.all(tables.slice(i, i + 3).map(async t => out[t] = await getTable(t, force)));
+    return out;
+  }
+  function updateCount(table) {
+    const el = document.querySelector(`[data-count="${VIEW_BY_TABLE[table]}"]`);
+    if (el && cache[table]) el.textContent = nf.format(cache[table].rows.length);
+  }
+  function nextId(rows, field, prefix) {
+    const max = rows.reduce((m, r) => { const n = parseInt(String(r[field] || '').replace(prefix, ''), 10); return isNaN(n) ? m : Math.max(m, n); }, 0);
+    return prefix + String(max + 1).padStart(4, '0');
+  }
+
+  // ---------------- demo data ----------------
+  let demoCache = null;
+  function DEMO() {
+    if (demoCache) return demoCache;
+    const now = new Date(); let seed = 7;
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const iso = (m, d) => new Date(now.getFullYear(), now.getMonth() - m, d).toISOString();
+    const cities = ['תל אביב', 'חיפה', 'באר שבע', 'אשדוד', 'פתח תקווה', 'נתניה'];
+    const cos = ['בניה ירוקה בע"מ', 'מתכת הצפון', 'אלקטרו-טק', 'קבלני הדרום', 'מפעלי השרון', 'לוגיסטיקה פלוס', 'נגרות אורן', 'גלעד הנדסה'];
+    const names = ['יוסי כהן', 'מיכל לוי', 'אבי מזרחי', 'נועה פרץ', 'דני ביטון', 'שירה אברהם', 'רון גבאי', 'טל פרידמן'];
+    const Customers = cos.map((c, i) => ({ id: 'c' + i, CustomerId: 'CUST-' + String(i + 1).padStart(4, '0'), Name: names[i], Company: c,
+      Email: `contact${i + 1}@example.com`, Phone: '05' + (2 + i % 7) + '-' + (1000000 + Math.floor(rnd() * 8999999)), City: pick(cities), created: iso(4 - i % 4, 3 + i) }));
+    const Products = [
+      ['5200', 'מסכת חצי פנים דגם 5000', 'TECMEN', 'מסכות נשימה', 110, 125, 10], ['FF-P2', 'מסכת FFP2 מתקפלת (20 יח\')', 'SafeAir', 'מסכות נשימה', 89, 0, 42],
+      ['GL-NIT', 'כפפות ניטריל עמידות (100 יח\')', 'GripPro', 'כפפות', 54, 0, 3], ['HL-W1', 'קסדת מגן לבנה עם רצועה', 'TopGuard', 'ראש', 75, 85, 18],
+      ['EAR-32', 'אטמי אוזניים SNR 32 (200 זוג)', 'QuietOne', 'שמיעה', 145, 0, 0], ['GLS-C', 'משקפי מגן שקופים נגד אדים', 'ClearView', 'עיניים', 32, 0, 60],
+      ['VST-Y', 'אפוד זוהר צהוב', 'HiVis', 'ביגוד', 19, 25, 120], ['BT-S3', 'נעלי בטיחות S3', 'StepSafe', 'הנעלה', 289, 329, 7],
+    ].map((p, i) => ({ id: 'p' + i, SKU: p[0], Name: p[1], Brand: p[2], Categories: p[3], 'Sale price': p[4], 'Regular price': p[5] || p[4], Stock: p[6] }));
+    const Invoices = [];
+    for (let m = 5; m >= 0; m--) {
+      const n = 4 + Math.floor(rnd() * 6);
+      for (let i = 0; i < n; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - m, 1 + Math.floor(rnd() * 27));
+        if (d > now) continue;
+        const amount = Math.round(300 + rnd() * 4200);
+        const st = m > 1 ? (rnd() < .85 ? 'Paid' : 'Issued') : pick(['Paid', 'Issued', 'Issued', 'Queued', 'Invalid']);
+        const issued = st !== 'Queued' && st !== 'Invalid';
+        Invoices.push({ id: 'i' + Invoices.length, created: d.toISOString(), Amount: amount, VatAmount: issued || st === 'Queued' ? Math.round(amount * 18) / 100 : '',
+          Total: issued || st === 'Queued' ? Math.round(amount * 118) / 100 : '', Status: st, CustomerId: pick(Customers).CustomerId,
+          InvoiceNumber: issued ? 'INV-' + (1001 + Invoices.length) : '', PdfUrl: issued ? 'https://drive.google.com/' : '' });
+      }
+    }
+    let k = 1001; Invoices.forEach(r => { if (r.InvoiceNumber) r.InvoiceNumber = 'INV-' + k++; });
+    const Leads = []; const ls = ['New', 'New', 'Contacted', 'Contacted', 'Contacted', 'Replied', 'Duplicate'];
+    const first = ['אורי', 'הילה', 'עומר', 'ליאת', 'גיא', 'מאיה', 'עידו', 'רותם', 'נדב', 'ענבל'];
+    for (let i = 0; i < 26; i++) Leads.push({ id: 'l' + i, Name: pick(first) + ' ' + pick(['כהן', 'לוי', 'אזולאי', 'שפירא', 'דהן']),
+      Email: `lead${i + 1}@example.org`, Company: pick(cos), Status: pick(ls), created: iso(Math.floor(rnd() * 3), 1 + Math.floor(rnd() * 27)) });
+    const Orders = Array.from({ length: 9 }, (_, i) => { const p = pick(Products), q = 1 + Math.floor(rnd() * 12);
+      return { id: 'o' + i, OrderId: 'ORD-' + String(i + 1).padStart(4, '0'), CustomerId: pick(Customers).CustomerId, SKU: p.SKU, ProductName: p.Name,
+               Quantity: q, UnitPrice: p['Sale price'], Total: q * p['Sale price'], Status: pick(['New', 'Processing', 'Shipped', 'Shipped', 'Cancelled']), created: iso(Math.floor(rnd() * 2), 1 + i * 3) }; });
+    const Tasks = [
+      ['לחזור ללקוח CUST-0002 לגבי החזרה', 'Open'], ['להזמין מלאי כפפות ניטריל', 'In progress'], ['לבדוק חשבונית שלא שולמה', 'Open'],
+      ['לעדכן מחירי אטמי אוזניים בקטלוג', 'Done'], ['להריץ WF7 אחרי עדכון מוצרים', 'Open'],
+    ].map(([Title, Status], i) => ({ id: 't' + i, Title, Status }));
+    return demoCache = { Customers, Products, Invoices, Leads, Orders, Tasks };
+  }
+
+  // ---------------- UI helpers ----------------
+  let toastTimer;
+  function toast(msg, err) {
+    const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', err ? 6000 : 4200);
+  }
+  function showError(msg) { const b = $('banner'); b.innerHTML = msg; b.classList.add('show'); }
+  function clearError() { $('banner').classList.remove('show'); }
+  const stamp = () => $('updated').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+
+  function needsConnection() {
+    if (demo || webhook()) return false;
+    showError('האפליקציה עדיין לא מחוברת. לחץ <b>הגדרות חיבור</b> והדבק את כתובת ה-Webhook של WF13, או הצג נתוני דוגמה.');
+    openSettings(); return true;
+  }
+  function loadError(e) {
+    $('updated').textContent = 'שגיאה';
+    showError('לא הצלחתי לטעון נתונים מ-n8n (' + esc(e.message) + '). בדוק ש-WF13 פורסם (Published) ושהכתובת בהגדרות נכונה.');
+  }
+
+  // =====================================================================
+  // Dashboard
+  // =====================================================================
+  const sameMonth = (d, ref) => d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+  const isRevenue = s => s === 'Issued' || s === 'Paid';
+
+  function niceScale(v) {
+    if (v <= 0) return { max: 1000, step: 250 };
+    const raw = v / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+    const step = (n <= 1.5 ? 1 : n <= 3 ? 2 : n <= 7 ? 5 : 10) * p;
+    return { max: Math.ceil(v / step) * step, step };
+  }
+
+  function columnChart(host, data) {
+    host.innerHTML = '';
+    const W = Math.max(host.clientWidth, 320), H = 230, padL = 52, padR = 8, padT = 22, padB = 28;
+    const top = Math.max(...data.map(d => d.value));
+    const { max, step } = niceScale(top);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+    svg.setAttribute('direction', 'ltr'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'הכנסות לפי חודש: ' + data.map(d => d.full + ' ' + ils(d.value)).join(', '));
+    const el = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+    const y = v => padT + (H - padT - padB) * (1 - v / max);
+    for (let v = 0; v <= max + 1e-9; v += step) {
+      el('line', { x1: padL, x2: W - padR, y1: y(v), y2: y(v), class: v === 0 ? 'baseline' : 'gridline' });
+      el('text', { x: padL - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }).textContent = ilsCompact(v);
+    }
+    const band = (W - padL - padR) / data.length, bw = Math.min(24, band * .5);
+    const tip = document.createElement('div'); tip.className = 'tooltip'; host.appendChild(tip);
+    data.forEach((d, i) => {
+      const cx = padL + band * i + band / 2, t = y(d.value), h = (H - padB) - t;
+      if (h > 0.5) {
+        const r = Math.min(4, h);
+        el('path', { class: 'bar', d: `M${cx - bw / 2},${H - padB} V${t + r} Q${cx - bw / 2},${t} ${cx - bw / 2 + r},${t} H${cx + bw / 2 - r} Q${cx + bw / 2},${t} ${cx + bw / 2},${t + r} V${H - padB} Z` });
+      }
+      el('text', { x: cx, y: H - 8, 'text-anchor': 'middle', class: 'tick' }).textContent = d.label;
+      if ((i === data.length - 1 || d.value === top) && d.value > 0)
+        el('text', { x: cx, y: t - 7, 'text-anchor': 'middle', class: 'val' }).textContent = ilsCompact(d.value);
+      const hit = el('rect', { x: cx - band / 2, y: padT, width: band, height: H - padT - padB, class: 'hit' });
+      hit.addEventListener('mousemove', () => {
+        tip.innerHTML = `<b>${esc(d.full)}</b> · ${ils(d.value)}`;
+        tip.style.left = (cx / W * 100) + '%'; tip.style.top = (t / H * host.clientHeight) + 'px'; tip.style.opacity = 1;
+      });
+      hit.addEventListener('mouseleave', () => tip.style.opacity = 0);
+    });
+    host.appendChild(svg);
+  }
+
+  function leadsChart(host, counts, total) {
+    if (!total) { host.innerHTML = '<div class="empty">אין עדיין לידים. ליד חדש יופיע כאן.</div>'; return; }
+    const max = Math.max(...counts.map(c => c.n), 1);
+    host.innerHTML = '<div class="hbars">' + counts.map(c =>
+      `<div class="hrow" title="${esc(c.he)}: ${c.n} (${Math.round(c.n / total * 100)}%)">
+         <span class="name">${esc(c.he)}</span>
+         <span class="track"><span class="fill" style="width:${c.n ? Math.max(2, c.n / max * 100) : 0}%"></span></span>
+         <span class="num">${c.n}</span></div>`).join('') + '</div>';
+  }
+
+  let dashData = null;
+  function renderDashboard({ Invoices: inv, Leads: leads, Tasks: tasks }) {
+    const now = new Date(), prevRef = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const dated = inv.map(r => ({ ...r, d: new Date(r.created) }));
+    const rev = ref => dated.filter(r => isRevenue(r.Status) && sameMonth(r.d, ref)).reduce((s, r) => s + (+r.Total || 0), 0);
+    const revNow = rev(now), revPrev = rev(prevRef);
+    $('kRevenue').textContent = ils(revNow);
+    const de = $('kRevenueDelta');
+    if (!revPrev) { de.className = 'delta flat'; de.textContent = 'אין נתון להשוואה'; $('kRevenueVs').textContent = ''; }
+    else {
+      const pct = Math.round((revNow - revPrev) / revPrev * 100);
+      de.className = 'delta ' + (pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat');
+      de.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct) + '%';
+      $('kRevenueVs').textContent = 'לעומת ' + ils(revPrev) + ' בחודש שעבר';
+    }
+    const open = dated.filter(r => r.Status === 'Queued' || r.Status === 'Issued');
+    $('kOpen').textContent = nf.format(open.length);
+    $('kOpenSum').textContent = open.length ? ils(open.reduce((s, r) => s + (+r.Total || 0), 0)) + ' ממתינים לתשלום' : 'אין חשבוניות פתוחות';
+    $('kLeads').textContent = nf.format(leads.filter(l => sameMonth(new Date(l.created), now)).length);
+    $('kLeadsFoot').textContent = nf.format(leads.length) + ' לידים בסך הכל';
+
+    const openTasks = tasks.filter(t => !isDone(t));
+    $('kTasks').textContent = nf.format(openTasks.length);
+    $('kTasksFoot').textContent = tasks.length ? `מתוך ${nf.format(tasks.length)} משימות` : 'אין משימות';
+    $('tasksList').innerHTML = openTasks.length
+      ? openTasks.slice(0, 8).map(t => `<li><button class="box" data-done="${esc(t.id)}" title="סמן כבוצע" aria-label="סמן כבוצע: ${esc(t.Title)}"></button><span class="t">${esc(t.Title || '(ללא כותרת)')}</span>${statusChip('Tasks', t.Status, 'פתוחה')}</li>`).join('')
+      : '<li class="empty" style="border:none;justify-content:center">אין משימות פתוחות</li>';
+
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const ref = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({ label: monthName(ref), full: ref.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }), value: rev(ref) });
+    }
+    if (months.every(m => m.value === 0)) $('revChart').innerHTML = '<div class="empty">עדיין אין הכנסות. חשבונית שהופקה ב-WF8 תופיע כאן.</div>';
+    else columnChart($('revChart'), months);
+    $('revTable').innerHTML = '<tr><th>חודש</th><th class="num-col">הכנסות</th></tr>' +
+      months.map(m => `<tr><td>${esc(m.full)}</td><td class="num-col">${ils(m.value)}</td></tr>`).join('');
+
+    const counts = Object.entries(ST.Leads).map(([k, [he]]) => ({ he, n: leads.filter(l => (l.Status || 'New') === k).length }));
+    const other = leads.length - counts.reduce((s, c) => s + c.n, 0);
+    if (other > 0) counts.push({ he: 'אחר', n: other });
+    $('leadsSub').textContent = nf.format(leads.length) + ' לידים';
+    leadsChart($('leadsChart'), counts, leads.length);
+
+    const recent = [...dated].sort((a, b) => b.d - a.d).slice(0, 6);
+    $('invTable').innerHTML = recent.length ? recent.map(r =>
+      `<tr><td class="mono">${esc(r.InvoiceNumber || '—')}</td><td class="mono">${esc(r.CustomerId || '—')}</td><td>${fmtDate(r.d)}</td>
+        <td>${statusChip('Invoices', r.Status)}</td><td class="num-col">${ils(r.Total || r.Amount)}</td>
+        <td>${safeUrl(r.PdfUrl) ? `<a href="${esc(safeUrl(r.PdfUrl))}" target="_blank" rel="noopener">פתח ↗</a>` : '<span class="hint">—</span>'}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">אין עדיין חשבוניות</td></tr>';
+  }
+
+  $('tasksList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-done]'); if (!b) return;
+    b.disabled = true;
+    try { await saveRecord('Tasks', { id: b.dataset.done, Status: 'Done' }); toast('המשימה סומנה כבוצעה'); await showView('dashboard', true); }
+    catch (err) { b.disabled = false; toast('העדכון נכשל: ' + err.message, true); }
+  });
+
+  // =====================================================================
+  // Table screens
+  // =====================================================================
+  const tstate = {};             // view -> { q, filter, sort:[field,dir] }
+  let curView = 'dashboard', curRows = [], curAll = {};
+
+  function renderTable(view) {
+    const cfg = VIEWS[view], st = tstate[view];
+    const q = st.q.trim().toLowerCase();
+    let rows = curRows.filter(r => {
+      if (st.filter) {
+        const v = r[cfg.filter.f] || cfg.filter.emptyIs || '';
+        if (v !== st.filter) return false;
+      }
+      return !q || cfg.search.some(f => String(r[f] ?? '').toLowerCase().includes(q));
+    });
+    const [sf, sd] = st.sort;
+    rows.sort((a, b) => {
+      let x = a[sf], y = b[sf];
+      if (sf === 'created') { x = Date.parse(x) || 0; y = Date.parse(y) || 0; }
+      if (typeof x === 'number' || typeof y === 'number') return ((+x || 0) - (+y || 0)) * sd;
+      return String(x ?? '').localeCompare(String(y ?? ''), 'he', { numeric: true }) * sd;
+    });
+    const head = '<thead><tr>' + cfg.cols.map(c => {
+      const on = sf === c.f;
+      return `<th class="${c.num ? 'num-col ' : ''}${c.nosort ? '' : 'sortable'}" data-sort="${c.nosort ? '' : esc(c.f)}" ${on ? `aria-sort="${sd > 0 ? 'ascending' : 'descending'}"` : ''}>${esc(c.l)}${on ? `<span class="arrow">${sd > 0 ? '▲' : '▼'}</span>` : ''}</th>`;
+    }).join('') + '</tr></thead>';
+    const LIMIT = 300;
+    const body = rows.length ? rows.slice(0, LIMIT).map(r => `<tr data-id="${esc(r.id)}" tabindex="0">` + cfg.cols.map(c => {
+      const v = r[c.f];
+      const html = c.fmt ? c.fmt(v, r, curAll) : (v === undefined || v === '' ? '—' : esc(typeof v === 'number' ? nf2.format(v) : v));
+      return `<td class="${c.num ? 'num-col ' : ''}${c.cls || ''}">${html}</td>`;
+    }).join('') + '</tr>').join('')
+      : `<tr><td colspan="${cfg.cols.length}" class="empty">${curRows.length ? 'לא נמצאו רשומות מתאימות לחיפוש.' : `אין עדיין ${esc(cfg.title)}. לחץ על "${esc(cfg.single)} חדש${cfg.single.endsWith('ה') ? 'ה' : ''}" כדי להוסיף.`}</td></tr>`;
+    $('dataTable').innerHTML = head + '<tbody>' + body + '</tbody>';
+    $('tableFoot').textContent = rows.length === curRows.length ? `${nf.format(rows.length)} רשומות`
+      : `מציג ${nf.format(Math.min(rows.length, LIMIT))} מתוך ${nf.format(curRows.length)} רשומות`;
+  }
+
+  function setupFilter(view) {
+    const cfg = VIEWS[view], st = tstate[view], sel = $('statusFilter');
+    let opts = cfg.filter.options;
+    if (cfg.filter.dynamic) opts = [...new Set(curRows.map(r => r[cfg.filter.f]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he')).map(v => ({ v, he: v }));
+    sel.innerHTML = `<option value="">${esc(cfg.filter.all)}</option>` + opts.map(o => {
+      const n = curRows.filter(r => (r[cfg.filter.f] || cfg.filter.emptyIs || '') === o.v).length;
+      return `<option value="${esc(o.v)}">${esc(o.he)} (${n})</option>`;
+    }).join('');
+    sel.value = st.filter; sel.hidden = !opts.length;
+  }
+
+  function skeleton(cols) {
+    $('dataTable').innerHTML = '<tbody class="skeleton">' + Array.from({ length: 6 }, () => '<tr>' + Array.from({ length: cols }, () => '<td><span>.</span></td>').join('') + '</tr>').join('') + '</tbody>';
+    $('tableFoot').textContent = '';
+  }
+
+  $('dataTable').addEventListener('click', e => {
+    const th = e.target.closest('th[data-sort]');
+    if (th && th.dataset.sort) {
+      const st = tstate[curView], f = th.dataset.sort;
+      st.sort = st.sort[0] === f ? [f, -st.sort[1]] : [f, 1];
+      return renderTable(curView);
+    }
+    const tr = e.target.closest('tbody tr[data-id]');
+    if (tr) openForm(curView, curRows.find(r => r.id === tr.dataset.id));
+  });
+  $('dataTable').addEventListener('keydown', e => {
+    const tr = e.target.closest('tbody tr[data-id]');
+    if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openForm(curView, curRows.find(r => r.id === tr.dataset.id)); }
+  });
+  $('q').addEventListener('input', e => { tstate[curView].q = e.target.value; renderTable(curView); });
+  $('statusFilter').addEventListener('change', e => { tstate[curView].filter = e.target.value; renderTable(curView); });
+
+  // =====================================================================
+  // Forms (create / edit) - every write goes to WF13
+  // =====================================================================
+  let formCtx = null;
+
+  async function saveRecord(table, payload) {
+    if (demo) {
+      const rows = DEMO()[table];
+      if (payload.id) Object.assign(rows.find(r => r.id === payload.id) || {}, payload);
+      else rows.push({ ...payload, id: 'n' + Date.now(), created: new Date().toISOString() });
+    } else {
+      await call({ action: payload.id ? 'update' : 'create', table, payload });
+    }
+    delete cache[table];
+  }
+
+  function inputHtml(fd, value, isEdit) {
+    const id = 'f_' + fd.f.replace(/\W/g, '_');
+    const ro = fd.readonly || fd.auto || (isEdit && fd.createOnly);
+    const v = value ?? (isEdit ? '' : fd.def ?? '');
+    const dir = fd.ltr ? ' dir="ltr"' : '';
+    const req = fd.req && !ro ? ' required' : '';
+    let ctrl;
+    if (fd.type === 'select' && !ro) {
+      ctrl = `<select id="${id}" name="${esc(fd.f)}"${req}>` + (fd.req ? '' : '<option value="">—</option>') +
+        fd.options.map(o => `<option value="${esc(o.v)}"${o.v === v ? ' selected' : ''}>${esc(o.he)}</option>`).join('') +
+        (v && !fd.options.some(o => o.v === v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : '') + '</select>';
+    } else if (fd.type === 'textarea') {
+      ctrl = `<textarea id="${id}" name="${esc(fd.f)}"${ro ? ' readonly' : ''}${req}>${esc(v)}</textarea>`;
+    } else {
+      const list = fd.type === 'customer' ? ' list="dl-customers"' : fd.type === 'product' ? ' list="dl-products"' : '';
+      const type = fd.type === 'number' ? 'number' : fd.type === 'email' ? 'email' : fd.type === 'tel' ? 'tel' : 'text';
+      const shown = ro && fd.fmt ? fd.fmt(v) : v;
+      ctrl = `<input id="${id}" name="${esc(fd.f)}" type="${ro && fd.fmt ? 'text' : type}" value="${esc(shown)}"${dir}${list}${ro ? ' readonly' : ''}${req}` +
+             `${fd.step ? ` step="${fd.step}"` : ''}${fd.min != null ? ` min="${fd.min}"` : ''} autocomplete="off">`;
+    }
+    const hint = fd.type === 'customer' ? '<span class="fhint">בחר מהרשימה או הקלד מזהה CUST-xxxx</span>'
+               : fd.auto ? '<span class="fhint">נקבע אוטומטית</span>' : '';
+    return `<div class="field${fd.full ? ' full' : ''}"><label for="${id}">${esc(fd.l)}${req ? ' <span class="req">*</span>' : ''}</label>${ctrl}${hint}</div>`;
+  }
+
+  async function openForm(view, rec) {
+    const cfg = VIEWS[view], isEdit = !!rec;
+    formCtx = { view, rec };
+    const extra = (cfg.needs || []).length ? await getMany(cfg.needs).catch(() => ({})) : {};
+    const fields = cfg.form.filter(fd => isEdit || !fd.editOnly);   // edit shows create-only fields read-only
+    const vals = { ...(rec || {}) };
+    if (!isEdit && cfg.idField) vals[cfg.idField] = nextId(cache[cfg.table]?.rows || [], cfg.idField, cfg.prefix);
+
+    $('formTitle').textContent = isEdit ? `עריכת ${cfg.single}` + (cfg.idField && rec[cfg.idField] ? ' ' + rec[cfg.idField] : rec.InvoiceNumber ? ' ' + rec.InvoiceNumber : '') : `${cfg.single} ${cfg.single.endsWith('ה') ? 'חדשה' : 'חדש'}`;
+    $('formSub').textContent = isEdit && rec.created ? 'נוצר ב-' + fmtDate(rec.created) : 'השדות המסומנים ב-* הם חובה';
+    const note = isEdit ? cfg.editNote : cfg.createNote;
+    let html = (note ? `<div class="form-note">${esc(note)}</div>` : '') + fields.map(fd => inputHtml(fd, vals[fd.f], isEdit)).join('');
+    html += '<datalist id="dl-customers">' + (extra.Customers || []).map(c => `<option value="${esc(c.CustomerId)}">${esc([c.Company, c.Name].filter(Boolean).join(' · '))}</option>`).join('') + '</datalist>';
+    html += '<datalist id="dl-products">' + (extra.Products || []).map(p => `<option value="${esc(p.SKU)}">${esc(p.Name)} · ${ils2(price(p))}</option>`).join('') + '</datalist>';
+    html += '<div class="form-error" id="formErr"></div>';
+    $('formBody').innerHTML = html;
+    $('formSave').disabled = false; $('formSave').textContent = isEdit ? 'שמירת שינויים' : 'יצירה';
+    if (view === 'orders') wireOrderForm(extra.Products || []);
+    $('formDlg').showModal();
+    const first = $('formBody').querySelector('input:not([readonly]), select, textarea:not([readonly])');
+    if (first) first.focus();
+  }
+
+  function wireOrderForm(products) {
+    const g = n => $('formBody').querySelector(`[name="${n}"]`);
+    const recalc = () => { const t = (+g('Quantity').value || 0) * (+g('UnitPrice').value || 0); g('Total').value = t ? Math.round(t * 100) / 100 : ''; };
+    g('SKU').addEventListener('change', () => {
+      const p = products.find(x => String(x.SKU) === g('SKU').value.trim());
+      g('ProductName').value = p ? p.Name : '';
+      if (p) g('UnitPrice').value = price(p);
+      recalc();
+    });
+    g('Quantity').addEventListener('input', recalc); g('UnitPrice').addEventListener('input', recalc);
+    recalc();
+  }
+
+  $('formCancel').onclick = () => $('formDlg').close();
+  $('recForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { view, rec } = formCtx, cfg = VIEWS[view], isEdit = !!rec;
+    const err = $('formErr'); err.textContent = '';
+    const payload = isEdit ? { id: rec.id } : {};
+    let bad = null;
+    for (const fd of cfg.form) {
+      if (isEdit ? fd.createOnly : fd.editOnly) continue;
+      const el = $('formBody').querySelector(`[name="${fd.f}"]`); if (!el) continue;
+      el.classList.remove('bad');
+      if ((fd.readonly && !fd.send) || (fd.auto && isEdit)) continue;
+      let v = el.value.trim();
+      if (fd.req && !v) { el.classList.add('bad'); bad = bad || el; continue; }
+      if (fd.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { el.classList.add('bad'); bad = bad || el; continue; }
+      if (fd.type === 'number' && v !== '') {
+        const n = Number(v);
+        if (isNaN(n) || (fd.min != null && n < fd.min)) { el.classList.add('bad'); bad = bad || el; continue; }
+        v = n;
+      }
+      if (fd.type === 'customer' && v && !/^CUST-\d+$/i.test(v)) { el.classList.add('bad'); bad = bad || el; continue; }
+      if (v === '') { if (isEdit && (rec[fd.f] ?? '') !== '') payload[fd.f] = null; continue; }
+      if (isEdit && String(rec[fd.f] ?? '') === String(v)) continue;
+      payload[fd.f] = fd.type === 'customer' ? String(v).toUpperCase() : v;
+    }
+    if (bad) { err.textContent = 'יש לתקן את השדות המסומנים באדום.'; bad.focus(); return; }
+    if (view === 'leads' && !isEdit) payload.Status = 'New';
+    if (isEdit && Object.keys(payload).length === 1) { $('formDlg').close(); return; }
+
+    $('formSave').disabled = true; $('formSave').textContent = 'שומר…';
+    try {
+      await saveRecord(cfg.table, payload);
+      $('formDlg').close();
+      toast(isEdit ? 'השינויים נשמרו ב-Airtable'
+        : view === 'invoices' ? 'החשבונית נשלחה. WF1 יחשב מע"מ ו-WF8 יפיק מסמך בדקות הקרובות.'
+        : `${cfg.single} ${cfg.single.endsWith('ה') ? 'נוצרה' : 'נוצר'} ב-Airtable`);
+      await showView(view, true);
+    } catch (ex) {
+      $('formSave').disabled = false; $('formSave').textContent = isEdit ? 'שמירת שינויים' : 'יצירה';
+      err.textContent = 'השמירה נכשלה: ' + ex.message;
+    }
+  });
+
+  // =====================================================================
+  // Chat
+  // =====================================================================
+  let chatHistory = [];
+  try { chatHistory = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]'); } catch {}
+  const SUGGEST = ['מה מדיניות ההחזרות?', 'יש לכם נעלי בטיחות?', 'כמה עולה מסכת חצי פנים?', 'אילו מוצרים יש להגנת שמיעה?'];
+
+  function renderChat() {
+    const log = $('chatLog');
+    if (!chatHistory.length) {
+      log.innerHTML = `<div class="chat-welcome"><h2>שלום, איך אפשר לעזור?</h2>
+        <div>הסוכן עונה על סמך מדיניות החנות וקטלוג המוצרים (RAG ב-Qdrant), וזוכר את ההקשר של השיחה.</div>
+        <div class="suggest">${SUGGEST.map(s => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+      return;
+    }
+    log.innerHTML = chatHistory.map(m => `<div class="msg ${m.role}"><span class="who">${m.role === 'user' ? 'אתה' : m.role === 'bot' ? 'הסוכן' : ''}</span>${esc(m.text)}</div>`).join('');
+    log.scrollTop = log.scrollHeight;
+  }
+  $('chatLog').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) sendChat(b.dataset.q); });
+
+  let chatBusy = false;
+  async function sendChat(text) {
+    text = text.trim(); if (!text || chatBusy) return;
+    if (!demo && !webhook()) { needsConnection(); return; }
+    chatBusy = true; $('chatSend').disabled = true;
+    chatHistory.push({ role: 'user', text }); renderChat();
+    $('chatText').value = ''; autoGrow();
+    const typing = document.createElement('div'); typing.className = 'msg bot typing';
+    typing.innerHTML = '<span></span><span></span><span></span>'; $('chatLog').appendChild(typing); $('chatLog').scrollTop = 1e9;
+    try {
+      let reply;
+      if (demo) { await new Promise(r => setTimeout(r, 700)); reply = 'זה מצב נתוני דוגמה, ולכן הסוכן לא מחובר. חבר את ה-Webhook בהגדרות כדי לקבל תשובות אמיתיות.'; }
+      else reply = (await call({ action: 'chat', message: text })).reply || '(התקבלה תשובה ריקה)';
+      chatHistory.push({ role: 'bot', text: reply });
+    } catch (e) {
+      chatHistory.push({ role: 'err', text: 'הסוכן לא ענה: ' + e.message });
+    } finally {
+      chatHistory = chatHistory.slice(-60);
+      localStorage.setItem(CHAT_KEY, JSON.stringify(chatHistory.filter(m => m.role !== 'err')));
+      chatBusy = false; $('chatSend').disabled = false; renderChat(); $('chatText').focus();
+    }
+  }
+  const autoGrow = () => { const t = $('chatText'); t.style.height = '44px'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; };
+  $('chatText').addEventListener('input', autoGrow);
+  $('chatText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat($('chatText').value); } });
+  $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatText').value); });
+
+  // =====================================================================
+  // Router
+  // =====================================================================
+  const TITLES = { dashboard: ['סקירה כללית', ''], chat: ['צ\'אט עם הסוכן', 'שאלות על מדיניות ומוצרים · המענה מגיע מ-WF13'] };
+
+  async function showView(view, force) {
+    if (!VIEWS[view] && !TITLES[view]) view = 'dashboard';
+    curView = view; clearError();
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.view === view));
+    const cfg = VIEWS[view];
+    $('viewTitle').textContent = cfg ? cfg.title : TITLES[view][0];
+    $('viewSub').textContent = cfg ? cfg.sub : view === 'dashboard' ? new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : TITLES[view][1];
+    $('view-dashboard').hidden = view !== 'dashboard';
+    $('view-table').hidden = !cfg;
+    $('view-chat').hidden = view !== 'chat';
+    $('newBtn').hidden = !cfg;
+    $('refreshBtn').hidden = view === 'chat';
+    $('updated').hidden = view === 'chat';
+    $('demoBadge').hidden = !demo;
+    if (cfg) $('newBtnLabel').textContent = `${cfg.single} ${cfg.single.endsWith('ה') ? 'חדשה' : 'חדש'}`;
+    document.title = (cfg ? cfg.title : TITLES[view][0]) + ' · ציוד מגן לכל';
+
+    if (view === 'chat') { renderChat(); $('chatText').focus(); return; }
+    if (needsConnection()) return;
+    $('updated').textContent = 'טוען…';
+
+    if (view === 'dashboard') {
+      try { dashData = await getMany(['Invoices', 'Leads', 'Tasks'], force); if (curView === 'dashboard') { renderDashboard(dashData); stamp(); } }
+      catch (e) { loadError(e); }
+      return;
+    }
+    tstate[view] = tstate[view] || { q: '', filter: '', sort: cfg.defaultSort || ['created', -1] };
+    $('q').value = tstate[view].q; $('q').placeholder = 'חיפוש ב' + cfg.title + '…';
+    $('tableHint').textContent = '';
+    if (force || !cache[cfg.table]) skeleton(cfg.cols.length);
+    try {
+      const all = await getMany([cfg.table, ...(cfg.needs || [])], force);
+      if (curView !== view) return;
+      curAll = all; curRows = all[cfg.table].map(r => ({ ...r }));
+      if (cfg.enrich) cfg.enrich(curRows, all);
+      setupFilter(view); renderTable(view); stamp();
+      $('tableHint').textContent = 'לחיצה על שורה פותחת עריכה';
+    } catch (e) { loadError(e); $('dataTable').innerHTML = ''; }
+  }
+
+  const route = () => showView(location.hash.slice(1) || 'dashboard');
+  window.addEventListener('hashchange', route);
+  $('newBtn').onclick = () => openForm(curView, null);
+  $('refreshBtn').onclick = () => showView(curView, true);
+
+  // ---------------- settings ----------------
+  const dlg = $('settings');
+  function openSettings() { $('urlInput').value = webhook() || ''; if (!dlg.open) dlg.showModal(); }
+  $('settingsBtn').onclick = openSettings;
+  $('closeSettings').onclick = () => dlg.close();
+  $('saveUrl').onclick = () => {
+    const v = $('urlInput').value.trim();
+    if (!/^https:\/\/.+\/webhook\/.+/.test(v)) { $('urlInput').focus(); $('urlInput').style.borderColor = 'var(--critical)'; return; }
+    localStorage.setItem(LS_KEY, v); demo = false; demoCache = null;
+    Object.keys(cache).forEach(k => delete cache[k]); dlg.close(); showView(curView, true);
+  };
+  $('demoBtn').onclick = () => { demo = true; Object.keys(cache).forEach(k => delete cache[k]); dlg.close(); showView(curView, true); };
+
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (curView === 'dashboard' && dashData) renderDashboard(dashData); }, 150); });
+  setInterval(() => { if (!demo && !document.hidden && curView === 'dashboard' && webhook()) showView('dashboard', true); }, 120000);
+  route();
+  // warm the sidebar counts in the background
+  setTimeout(() => { if (demo || webhook()) getMany(['Customers', 'Leads', 'Orders', 'Invoices', 'Products', 'Tasks']).catch(() => {}); }, 800);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,558 @@
+# -*- coding: utf-8 -*-
+"""Generates the 10 n8n workflow JSON files for the AI-ERP project.
+
+Run:  python build_workflows.py   -> writes WF*.json next to this script.
+IDs below are the AI-ERP Airtable base/tables and the credential IDs on the
+self-hosted n8n server (no secrets here - only IDs and names).
+"""
+import json, os, uuid
+
+OUT = os.path.dirname(os.path.abspath(__file__))
+
+BASE = "app4my6DDi59Q51tw"
+T_INV, T_LEADS, T_PROD = "tbl3suFGwdVpeQVtp", "tbldYjGulyMMRFkL7", "tblKzqyLnKTsj8pkR"
+OWNER_CHAT_ID = "891820175"  # owner's Telegram chat id (WF9)
+MODEL = "gpt-5-mini"
+
+CRED = {
+    "airtable": {"airtableTokenApi": {"id": "QX7RqTEIh6TuuqN2", "name": "Airtable Personal Access Token account"}},
+    "openai": {"openAiApi": {"id": "LxnU9ACCI0dmHv1o", "name": "OpenAI account"}},
+    "tg_manager": {"telegramApi": {"id": "sstqGkOsuqEr2Zyt", "name": "Telegram Manager"}},
+    "tg_customers": {"telegramApi": {"id": "YjlibYluVKcRAqMO", "name": "Telegram customers"}},
+    "gmail": {"gmailOAuth2": {"id": "dq46HSpQw3Myxw44", "name": "Gmail account"}},
+    "drive": {"googleDriveOAuth2Api": {"id": "P9J6UPZBpHpwNiuk", "name": "Google Drive account"}},
+    "qdrant": {"qdrantApi": {"id": "eicLySXHGOCD4QVT", "name": "Qdrant AI-ERP"}},
+    "postgres": {"postgres": {"id": "22xxnQ4LYpnePCmn", "name": "Postgres account"}},
+}
+# Qdrant Cloud cluster endpoint (not a secret; the API key lives in the n8n credential)
+QDRANT_URL = "https://e6161691-1afd-45a9-8bf0-e46ebfe9c522.eu-west-1-0.aws.cloud.qdrant.io:6333"
+
+
+def uid():
+    return str(uuid.uuid4())
+
+
+def rl(value, mode="id"):
+    return {"__rl": True, "mode": mode, "value": value}
+
+
+class WF:
+    def __init__(self, wid, name, note):
+        self.wid, self.name = wid, name
+        self.nodes, self.conn = [], {}
+        self.x = 0
+        self.add("Sticky Note", "n8n-nodes-base.stickyNote", 1,
+                 {"content": note, "height": 260, "width": 420, "color": 4}, pos=(-480, -120))
+
+    def add(self, name, type_, ver, params, pos=None, cred=None, **extra):
+        if pos is None:
+            pos = (self.x, 0)
+            self.x += 240
+        n = {"id": uid(), "name": name, "type": type_, "typeVersion": ver,
+             "position": list(pos), "parameters": params}
+        if cred:
+            n["credentials"] = CRED[cred]
+        n.update(extra)
+        self.nodes.append(n)
+        return name
+
+    def link(self, src, dst, out=0, kind="main", inp=0):
+        outs = self.conn.setdefault(src, {}).setdefault(kind, [])
+        while len(outs) <= out:
+            outs.append([])
+        outs[out].append({"node": dst, "type": kind, "index": inp})
+
+    def chain(self, *names):
+        for a, b in zip(names, names[1:]):
+            self.link(a, b)
+
+    def save(self, fname):
+        data = {"id": self.wid, "name": self.name, "nodes": self.nodes,
+                "connections": self.conn, "active": False, "pinData": {},
+                "settings": {"executionOrder": "v1", "timezone": "Asia/Jerusalem"}}
+        with open(os.path.join(OUT, fname), "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        print("wrote", fname, len(self.nodes), "nodes")
+
+
+# ---------- shared node builders ----------
+
+def airtable_search(table, formula="", limit=None, sort=None, fields=None):
+    p = {"authentication": "airtableTokenApi", "resource": "record", "operation": "search",
+         "base": rl(BASE), "table": rl(table), "filterByFormula": formula,
+         "returnAll": limit is None, "options": {}}
+    if limit is not None:
+        p["limit"] = limit
+    if fields:
+        p["options"]["fields"] = fields
+    if sort:
+        p["sort"] = {"property": [{"field": sort[0], "direction": sort[1]}]}
+    return p
+
+
+def airtable_update(table, values, types):
+    schema = [{"id": "id", "displayName": "id", "required": False, "defaultMatch": True,
+               "display": True, "type": "string", "readOnly": True, "removed": False}]
+    for k, t in types.items():
+        schema.append({"id": k, "displayName": k, "required": False, "defaultMatch": False,
+                       "canBeUsedToMatch": True, "display": True, "type": t, "readOnly": False,
+                       "removed": False})
+    return {"authentication": "airtableTokenApi", "resource": "record", "operation": "update",
+            "base": rl(BASE), "table": rl(table),
+            "columns": {"mappingMode": "defineBelow", "value": values,
+                        "matchingColumns": ["id"], "schema": schema},
+            "options": {"typecast": True}}
+
+
+def airtable_trigger(table, fields):
+    return {"pollTimes": {"item": [{"mode": "everyMinute"}]},
+            "authentication": "airtableTokenApi", "baseId": rl(BASE), "tableId": rl(table),
+            "triggerField": "Created", "additionalFields": {"fields": fields}}
+
+
+def set_fields(assignments, include_other=False):
+    p = {"assignments": {"assignments": [
+        {"id": uid(), "name": n, "value": v, "type": t} for n, v, t in assignments]},
+        "options": {}}
+    if include_other:
+        p["includeOtherFields"] = True
+    return p
+
+
+def cond(left, op_type, op, right=None):
+    c = {"id": uid(), "leftValue": left, "operator": {"type": op_type, "operation": op}}
+    if right is not None:
+        c["rightValue"] = right
+    else:
+        c["operator"]["singleValue"] = True
+    return c
+
+
+def if_params(conditions, combinator="and"):
+    return {"conditions": {"options": {"caseSensitive": True, "leftValue": "",
+                                       "typeValidation": "loose", "version": 2},
+                           "conditions": conditions, "combinator": combinator},
+            "looseTypeValidation": True, "options": {}}
+
+
+def add_model(wf, parent, pos):
+    n = wf.add("OpenAI Chat Model", "@n8n/n8n-nodes-langchain.lmChatOpenAi", 1.2,
+               {"model": rl(MODEL, "list"), "options": {}}, pos=pos, cred="openai")
+    wf.link(n, parent, kind="ai_languageModel")
+
+
+def add_memory(wf, parent, key_expr, pos, name="Postgres Chat Memory"):
+    """Chat history in Supabase Postgres (table n8n_chat_histories) - survives n8n restarts."""
+    n = wf.add(name, "@n8n/n8n-nodes-langchain.memoryPostgresChat", 1.4,
+               {"sessionIdType": "customKey", "sessionKey": key_expr,
+                "tableName": "n8n_chat_histories", "contextWindowLength": 8},
+               pos=pos, cred="postgres")
+    wf.link(n, parent, kind="ai_memory")
+
+
+def add_kb_tools(wf, parent, x, y):
+    """Two RAG tools (policy + products) reading the Qdrant collections built by WF6/WF7."""
+    for i, (name, key, desc) in enumerate([
+        ("policy_search", "policy",
+         "מדיניות העסק: שעות פעילות, משלוחים, החזרות והחלפות, אחריות, תשלומים, מסמכי מס, סטטוסי הזמנה. השתמש בכלי הזה לכל שאלה על מדיניות."),
+        ("products_search", "products",
+         "קטלוג המוצרים: שם, קטגוריה, מחיר, תיאור והאם במלאי. השתמש בכלי הזה לכל שאלה על מוצרים, מחירים וזמינות."),
+    ]):
+        t = wf.add(name, "@n8n/n8n-nodes-langchain.vectorStoreQdrant", 1.4,
+                   {"mode": "retrieve-as-tool", "toolDescription": desc,
+                    "qdrantCollection": rl(key, "id"), "topK": 5, "options": {}},
+                   pos=(x + i * 260, y), cred="qdrant")
+        wf.link(t, parent, kind="ai_tool")
+        e = wf.add(f"Embeddings {i + 1}", "@n8n/n8n-nodes-langchain.embeddingsOpenAi", 1.2,
+                   {"model": "text-embedding-3-small", "options": {}},
+                   pos=(x + i * 260, y + 180), cred="openai")
+        wf.link(e, t, kind="ai_embedding")
+
+
+def add_insert(wf, after, key, json_expr):
+    # Qdrant has no "clear store" option: delete the collection first, the insert re-creates it.
+    c = wf.add("Clear Collection", "n8n-nodes-base.httpRequest", 4.2, {
+        "method": "DELETE", "url": f"{QDRANT_URL}/collections/{key}",
+        "authentication": "predefinedCredentialType", "nodeCredentialType": "qdrantApi",
+        "options": {}}, cred="qdrant", onError="continueRegularOutput", executeOnce=True)
+    wf.link(after, c)
+    x = wf.x
+    v = wf.add("Insert into Qdrant", "@n8n/n8n-nodes-langchain.vectorStoreQdrant", 1.4,
+               {"mode": "insert", "qdrantCollection": rl(key, "id"), "options": {}}, cred="qdrant")
+    wf.link(c, v)
+    e = wf.add("Embeddings OpenAI", "@n8n/n8n-nodes-langchain.embeddingsOpenAi", 1.2,
+               {"model": "text-embedding-3-small", "options": {}}, pos=(x - 120, 220), cred="openai")
+    wf.link(e, v, kind="ai_embedding")
+    d = wf.add("Default Data Loader", "@n8n/n8n-nodes-langchain.documentDefaultDataLoader", 1.1,
+               {"dataType": "json", "jsonMode": "expressionData", "jsonData": json_expr,
+                "textSplittingMode": "custom", "options": {}}, pos=(x + 120, 220))
+    wf.link(d, v, kind="ai_document")
+    s = wf.add("Text Splitter", "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter", 1,
+               {"chunkSize": 800, "chunkOverlap": 100, "options": {}}, pos=(x + 120, 420))
+    wf.link(s, d, kind="ai_textSplitter")
+
+
+def agent(wf, name, text, system, pos=None):
+    return wf.add(name, "@n8n/n8n-nodes-langchain.agent", 2,
+                  {"promptType": "define", "text": text,
+                   "options": {"systemMessage": system}}, pos=pos)
+
+
+# =====================================================================
+# WF1 - validate tax documents and queue them for production
+# =====================================================================
+w = WF("ERPwf01Invoices1", "WF1 - אימות מסמכי מס והכנסה לתור הפקה",
+       "## WF1 · אימות מסמכי מס\nכל דקה בודק חשבוניות חדשות ב-Airtable (לפי שדה Created).\n"
+       "תקינה (Amount>0 ויש CustomerId) → מחשב מע\"מ 18% ו-Total, Status=Queued (נכנסת לתור של WF8).\n"
+       "לא תקינה → Status=Invalid.\n\n**צריך:** credential של Airtable.")
+w.add("Airtable Trigger", "n8n-nodes-base.airtableTrigger", 1,
+      airtable_trigger(T_INV, "Amount,CustomerId,Status,InvoiceNumber"), cred="airtable")
+w.add("Valid?", "n8n-nodes-base.if", 2.2, if_params([
+    cond("={{ $json.fields.Amount }}", "number", "gt", 0),
+    cond("={{ $json.fields.CustomerId }}", "string", "notEmpty")]))
+w.add("Calculate VAT", "n8n-nodes-base.set", 3.4, set_fields([
+    ("id", "={{ $json.id }}", "string"),
+    ("VatAmount", "={{ Math.round($json.fields.Amount * 0.18 * 100) / 100 }}", "number"),
+    ("Total", "={{ Math.round($json.fields.Amount * 1.18 * 100) / 100 }}", "number"),
+    ("Status", "Queued", "string")]))
+w.add("Queue Invoice", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_INV, {"id": "={{ $json.id }}", "VatAmount": "={{ $json.VatAmount }}",
+            "Total": "={{ $json.Total }}", "Status": "Queued"},
+    {"VatAmount": "number", "Total": "number", "Status": "string"}), cred="airtable")
+w.add("Mark Invalid", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_INV, {"id": "={{ $json.id }}", "Status": "Invalid"}, {"Status": "string"}),
+    pos=(480, 200), cred="airtable")
+w.chain("Airtable Trigger", "Valid?")
+w.link("Valid?", "Calculate VAT", out=0)
+w.link("Valid?", "Mark Invalid", out=1)
+w.link("Calculate VAT", "Queue Invoice")
+w.save("WF1_invoice_validation.json")
+
+# =====================================================================
+# WF2 - lead intake + duplicate filter
+# =====================================================================
+w = WF("ERPwf02LeadsDup1", "WF2 - קליטת לידים וסינון כפילויות",
+       "## WF2 · קליטת לידים וסינון כפילויות\nכל דקה בודק לידים חדשים.\nמחפש לידים **אחרים** עם אותו Email, סופר אותם (Summarize)\n"
+       "ואם יש → מסמן את הליד החדש Status=Duplicate (ו-WF3 לא ישלח לו מייל).\n\n**צריך:** Airtable.")
+w.add("Airtable Trigger", "n8n-nodes-base.airtableTrigger", 1,
+      airtable_trigger(T_LEADS, "Name,Email,Company,Status"), cred="airtable")
+w.add("Lead Fields", "n8n-nodes-base.set", 3.4, set_fields([
+    ("id", "={{ $json.id }}", "string"),
+    ("Email", "={{ ($json.fields.Email || '').trim().toLowerCase() }}", "string")]))
+w.add("Find Same Email", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_LEADS, "=AND({Email} != '', LOWER({Email}) = '{{ $json.Email }}', RECORD_ID() != '{{ $json.id }}')",
+    fields=["Email"]), cred="airtable")
+w.add("Tag New Lead", "n8n-nodes-base.set", 3.4, set_fields([
+    ("newLeadId", "={{ $('Lead Fields').item.json.id }}", "string"),
+    ("matchId", "={{ $json.id }}", "string")]))
+w.add("Count Duplicates", "n8n-nodes-base.summarize", 1.1, {
+    "fieldsToSummarize": {"values": [{"aggregation": "count", "field": "matchId"}]},
+    "fieldsToSplitBy": "newLeadId", "options": {}})
+w.add("Mark Duplicate", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_LEADS, {"id": "={{ $json.newLeadId }}", "Status": "Duplicate"},
+    {"Status": "string"}), cred="airtable")
+w.chain("Airtable Trigger", "Lead Fields", "Find Same Email", "Tag New Lead", "Count Duplicates",
+        "Mark Duplicate")
+w.save("WF2_lead_intake_dedupe.json")
+
+# =====================================================================
+# WF3 - sales agent: cold emails
+# =====================================================================
+w = WF("ERPwf03SalesMail", "WF3 - סוכן מכירות: מיילים קרים",
+       "## WF3 · סוכן מכירות – מיילים קרים\nכל 3 שעות לוקח **ליד אחד** בסטטוס New (או ריק),\n"
+       "הסוכן כותב מייל קצר בעברית, Gmail שולח, והסטטוס מתעדכן ל-Contacted.\n\n**צריך:** Airtable, OpenAI, Gmail.")
+w.add("Every 3 Hours", "n8n-nodes-base.scheduleTrigger", 1.2,
+      {"rule": {"interval": [{"field": "hours", "hoursInterval": 3}]}})
+w.add("Find New Lead", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_LEADS, "AND(OR({Status} = '', {Status} = 'New'), {Email} != '')", limit=1,
+    sort=("Created", "asc")), cred="airtable")
+agent(w, "Sales Agent",
+      "=כתוב מייל פנייה ראשונה לליד הבא:\nשם: {{ $json.Name }}\nחברה: {{ $json.Company }}",
+      "אתה איש מכירות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה (הגנת נשימה, הגנת שמיעה, ציוד לריתוך, פנסים מקצועיים, סופגי נוזלים ושילוט) שמוכרת בעיקר לעסקים ולמפעלים.\n"
+      "כתוב מייל קצר (עד 120 מילים), אדיב ולא לוחץ, בעברית, שפונה לליד בשמו, מציג את העסק במשפט, "
+      "מציע הנחת היכרות של 10% להזמנה ראשונה ומזמין להשיב למייל.\n"
+      "החזר רק את גוף המייל, בלי שורת נושא ובלי הסברים.")
+add_model(w, "Sales Agent", (480, 220))
+w.add("Send Email", "n8n-nodes-base.gmail", 2.1, {
+    "resource": "message", "operation": "send",
+    "sendTo": "={{ $('Find New Lead').item.json.Email }}",
+    "subject": "=היכרות מ\"ציוד מגן לכל\" – הצעה ל{{ $('Find New Lead').item.json.Company || $('Find New Lead').item.json.Name }}",
+    "emailType": "text", "message": "={{ $json.output }}",
+    "options": {"appendAttribution": False}}, cred="gmail")
+w.add("Mark Contacted", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_LEADS, {"id": "={{ $('Find New Lead').item.json.id }}", "Status": "Contacted"},
+    {"Status": "string"}), cred="airtable")
+w.chain("Every 3 Hours", "Find New Lead", "Sales Agent", "Send Email", "Mark Contacted")
+w.save("WF3_sales_cold_email.json")
+
+# =====================================================================
+# WF4 - sales agent: check replies
+# =====================================================================
+w = WF("ERPwf04SalesRepl", "WF4 - סוכן מכירות: בדיקת תשובות",
+       "## WF4 · בדיקת תשובות\nכל 30 דקות Gmail בודק מיילים חדשים שלא נקראו.\n"
+       "אם השולח הוא ליד בסטטוס Contacted → Status=Replied.\n\n**צריך:** Gmail, Airtable.")
+w.add("Gmail Trigger", "n8n-nodes-base.gmailTrigger", 1.2, {
+    "pollTimes": {"item": [{"mode": "everyX", "value": 30, "unit": "minutes"}]},
+    "simple": True, "filters": {"readStatus": "unread", "q": "in:inbox"}, "options": {}},
+    cred="gmail")
+w.add("Sender Email", "n8n-nodes-base.set", 3.4, set_fields([
+    ("senderEmail", "={{ (($json.From || '').match(/<([^>]+)>/) || [null, $json.From || ''])[1].trim().toLowerCase() }}", "string"),
+    ("subject", "={{ $json.Subject }}", "string")]))
+w.add("Find Lead", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_LEADS, "=AND(LOWER({Email}) = '{{ $json.senderEmail }}', {Status} = 'Contacted')"),
+    cred="airtable")
+w.add("Mark Replied", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_LEADS, {"id": "={{ $json.id }}", "Status": "Replied"}, {"Status": "string"}), cred="airtable")
+w.chain("Gmail Trigger", "Sender Email", "Find Lead", "Mark Replied")
+w.save("WF4_sales_check_replies.json")
+
+# =====================================================================
+# WF5 - customer service agent (Telegram bot #2, RAG)
+# =====================================================================
+w = WF("ERPwf05CustServ1", "WF5 - סוכן שירות לקוחות (טלגרם)",
+       "## WF5 · שירות לקוחות\nבוט טלגרם #2 (לקוחות). הסוכן עונה **רק** לפי המדיניות (WF6) וקטלוג המוצרים (WF7).\n"
+       "הידע ב-Qdrant (קבוע), זיכרון השיחה ב-Supabase Postgres (לפי chat id).\n\n**צריך:** Telegram customers, OpenAI, Qdrant, Supabase.")
+w.add("Telegram Trigger", "n8n-nodes-base.telegramTrigger", 1.2,
+      {"updates": ["message"], "additionalFields": {}}, cred="tg_customers", webhookId=uid())
+agent(w, "Customer Service Agent", "={{ $json.message.text || '(הודעה ללא טקסט)' }}",
+      "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\n"
+      "ענה תמיד בעברית, בקצרה ובאדיבות.\n"
+      "לפני כל תשובה על מדיניות השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\n"
+      "ענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והצע לפנות לנציג אנושי במייל. "
+      "אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\n"
+      "אין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל.")
+add_model(w, "Customer Service Agent", (120, 220))
+add_memory(w, "Customer Service Agent", "={{ $('Telegram Trigger').item.json.message.chat.id }}", (340, 220))
+add_kb_tools(w, "Customer Service Agent", 560, 220)
+w.add("Reply", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+    "text": "={{ $json.output }}", "additionalFields": {"appendAttribution": False}},
+    cred="tg_customers")
+w.chain("Telegram Trigger", "Customer Service Agent", "Reply")
+w.save("WF5_customer_service_bot.json")
+
+# =====================================================================
+# WF6 - policy -> vector store
+# =====================================================================
+POLICY = """מדיניות העסק – ציוד מגן לכל
+
+שעות פעילות: ימים א'-ה' 09:00-18:00, יום ו' 09:00-13:00. בשבת ובחגים העסק סגור. שירות הלקוחות בטלגרם זמין 24/7, ופניות שדורשות נציג אנושי מטופלות בשעות הפעילות.
+
+משלוחים: משלוח רגיל לכל הארץ תוך 3-5 ימי עסקים בעלות 29 ₪. משלוח חינם בהזמנה מעל 300 ₪. משלוח אקספרס תוך יום עסקים אחד באזור המרכז בעלות 49 ₪. איסוף עצמי מהחנות ללא עלות.
+
+החזרות והחלפות: ניתן להחזיר מוצר תוך 14 יום מיום הקבלה, באריזה המקורית ובמצב חדש, עם חשבונית. ההחזר ניתן באמצעי התשלום המקורי בניכוי דמי ביטול של 5% או 100 ₪ (הנמוך מביניהם), בהתאם לחוק הגנת הצרכן. החלפה למוצר אחר – ללא עלות תוך 14 יום. מוצר פגום מוחלף או מוחזר במלואו.
+
+אחריות: כל המוצרים באחריות יבואן רשמי לשנה לפחות, אלא אם צוין אחרת. האחריות אינה מכסה נזק פיזי, נזקי מים או שימוש לא סביר. לתיקון באחריות יש להביא את המוצר עם החשבונית.
+
+תשלומים ומחירים: כל המחירים בשקלים וכוללים מע"מ 18%. אמצעי תשלום: כרטיס אשראי, ביט, העברה בנקאית. עד 3 תשלומים ללא ריבית בהזמנה מעל 500 ₪.
+
+מסמכי מס: על כל רכישה מופקת חשבונית מס/קבלה, הנשלחת כקישור. לעסקים – ניתן לבקש חשבונית מס על שם החברה עם מספר עוסק.
+
+סטטוסים של הזמנה: התקבלה ← בטיפול ← נשלחה ← נמסרה. ניתן לבטל הזמנה ללא עלות עד שהיא בסטטוס "נשלחה".
+
+גבולות לסוכן: הסוכן לא מבטיח הנחות, החזרים או זמני אספקה מעבר למדיניות זו, לא מבקש פרטי אשראי, ולא מתחייב לפרטים שאינם מופיעים כאן או בקטלוג. במקרה של ספק – מפנה לנציג אנושי.
+
+טון שיחה: אדיב, חם ותמציתי, בעברית פשוטה, בגוף ראשון רבים ("אנחנו")."""
+
+w = WF("ERPwf06PolicyVec", "WF6 - מדיניות למאגר וקטורי",
+       "## WF6 · מדיניות → מאגר וקטורי\n**ידני.** המדיניות יושבת בצומת \"עריכת שדות\" – פותחים, עורכים את הטקסט ומריצים שוב.\n"
+       "המאגר ב-Qdrant (collection: policy) – קבוע, נשמר גם אחרי הפעלה מחדש. כל הרצה מוחקת ובונה מחדש.\n\n**צריך:** OpenAI, Qdrant.")
+w.add("Manual Trigger", "n8n-nodes-base.manualTrigger", 1, {})
+w.add("עריכת שדות", "n8n-nodes-base.set", 3.4, set_fields([("policy", POLICY, "string")]))
+w.chain("Manual Trigger", "עריכת שדות")
+add_insert(w, "עריכת שדות", "policy", "={{ $('עריכת שדות').item.json.policy }}")
+w.save("WF6_policy_to_vector_store.json")
+
+# =====================================================================
+# WF7 - products -> vector store
+# =====================================================================
+w = WF("ERPwf07ProdVec01", "WF7 - מוצרים למאגר וקטורי",
+       "## WF7 · מוצרים → מאגר וקטורי\n**ידני.** קורא את טבלת Products, הופך כל מוצר לשורת טקסט ומכניס למאגר.\n"
+       "מריצים אחרי כל שינוי במוצרים. המאגר ב-Qdrant (collection: products) – קבוע.\n\n**צריך:** Airtable, OpenAI, Qdrant.")
+w.add("Manual Trigger", "n8n-nodes-base.manualTrigger", 1, {})
+w.add("Get Products", "n8n-nodes-base.airtable", 2.1, airtable_search(T_PROD), cred="airtable")
+w.add("Product Text", "n8n-nodes-base.set", 3.4, set_fields([(
+    "text",
+    "=מוצר: {{ $json.Name }} | מק\"ט: {{ $json.SKU || '-' }} | מותג: {{ $json.Brand || '-' }} | "
+    "קטגוריה: {{ $json.Categories || '-' }} | "
+    "מחיר: {{ $json['Sale price'] || $json['Regular price'] || '-' }} ₪ כולל מע\"מ"
+    "{{ $json['Sale price'] && $json['Regular price'] && $json['Sale price'] < $json['Regular price'] ? ' (במבצע, במקום ' + $json['Regular price'] + ' ₪)' : '' }} | "
+    "{{ ($json.Stock || 0) > 0 ? 'במלאי (' + $json.Stock + ' יח\\')' : 'אזל מהמלאי' }} | "
+    "תיאור: {{ $json['Short description'] || $json.Description || '-' }}", "string")]))
+w.add("Aggregate", "n8n-nodes-base.aggregate", 1,
+      {"fieldsToAggregate": {"fieldToAggregate": [{"fieldToAggregate": "text"}]}, "options": {}})
+w.chain("Manual Trigger", "Get Products", "Product Text", "Aggregate")
+add_insert(w, "Aggregate", "products", "={{ $('Aggregate').item.json.text.join('\\n\\n') }}")
+w.save("WF7_products_to_vector_store.json")
+
+# =====================================================================
+# WF8 - produce invoice document and upload to Drive
+# =====================================================================
+INVOICE_HTML = """=<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>{{ $json.invoiceNumber }}</title>
+<style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;color:#222}
+h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}
+td,th{border:1px solid #ccc;padding:8px;text-align:right}.total{font-weight:bold;font-size:1.2em}</style></head>
+<body>
+<h1>ציוד מגן לכל</h1><p>עוסק מורשה 000000000 · רחוב הדוגמה 1, תל אביב</p>
+<h2>חשבונית מס / קבלה {{ $json.invoiceNumber }}</h2>
+<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לקוח: {{ $('Get Queued Invoice').first().json.CustomerId }}</p>
+<table>
+<tr><th>תיאור</th><th>סכום (₪)</th></tr>
+<tr><td>סכום לפני מע"מ</td><td>{{ Number($('Get Queued Invoice').first().json.Amount).toFixed(2) }}</td></tr>
+<tr><td>מע"מ 18%</td><td>{{ Number($('Get Queued Invoice').first().json.VatAmount).toFixed(2) }}</td></tr>
+<tr class="total"><td>סה"כ לתשלום</td><td>{{ Number($('Get Queued Invoice').first().json.Total).toFixed(2) }}</td></tr>
+</table>
+<p>מסמך זה הופק אוטומטית.</p>
+</body></html>"""
+
+w = WF("ERPwf08InvoiceDoc", "WF8 - הפקת מסמך חשבונית והעלאה לדרייב",
+       "## WF8 · הפקת חשבונית\nכל דקה לוקח **חשבונית אחת** בסטטוס Queued, נותן מספר רץ (INV-1001...),\n"
+       "בונה HTML בעברית (צומת \"בניית HTML\"), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\n"
+       "PDF: בדרייב → פתיחה באמצעות Google Docs → File → Download → PDF.\n\n**צריך:** Airtable, Google Drive.")
+w.add("Every Minute", "n8n-nodes-base.scheduleTrigger", 1.2,
+      {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}})
+w.add("Get Queued Invoice", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_INV, "{Status} = 'Queued'", limit=1, sort=("Created", "asc")), cred="airtable")
+w.add("Invoices Up To This One", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_INV, "=AND({Status} != 'Invalid', DATETIME_DIFF({Created}, DATETIME_PARSE('{{ $json.Created }}'), 'seconds') <= 0)",
+    fields=["InvoiceNumber"]), cred="airtable")
+w.add("Running Number", "n8n-nodes-base.summarize", 1.1, {
+    "fieldsToSummarize": {"values": [{"aggregation": "count", "field": "id"}]}, "options": {}})
+w.add("בניית HTML", "n8n-nodes-base.set", 3.4, set_fields([
+    ("invoiceNumber", "=INV-{{ 1000 + $json.count_id }}", "string")]))
+w.add("HTML Body", "n8n-nodes-base.set", 3.4, set_fields([
+    ("html", INVOICE_HTML, "string")], include_other=True))
+w.add("Encode", "n8n-nodes-base.set", 3.4, set_fields([
+    ("fileBase64", "={{ $json.html.base64Encode() }}", "string")], include_other=True))
+w.add("Convert to File", "n8n-nodes-base.convertToFile", 1.1, {
+    "operation": "toBinary", "sourceProperty": "fileBase64", "binaryPropertyName": "data",
+    "options": {"fileName": "={{ $json.invoiceNumber }}.html", "mimeType": "text/html"}})
+w.add("Upload to Drive", "n8n-nodes-base.googleDrive", 3, {
+    "resource": "file", "operation": "upload", "name": "={{ $('בניית HTML').first().json.invoiceNumber }}.html",
+    "driveId": rl("My Drive", "list"), "folderId": {"__rl": True, "mode": "list", "value": "root",
+                                                    "cachedResultName": "/ (Root folder)"},
+    "inputDataFieldName": "data", "options": {}}, cred="drive")
+w.add("Save Link", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_INV, {"id": "={{ $('Get Queued Invoice').first().json.id }}",
+            "InvoiceNumber": "={{ $('בניית HTML').first().json.invoiceNumber }}",
+            "PdfUrl": "=https://drive.google.com/file/d/{{ $json.id }}/view",
+            "Status": "Issued"},
+    {"InvoiceNumber": "string", "PdfUrl": "string", "Status": "string"}), cred="airtable")
+w.chain("Every Minute", "Get Queued Invoice", "Invoices Up To This One", "Running Number",
+        "בניית HTML", "HTML Body", "Encode", "Convert to File", "Upload to Drive", "Save Link")
+w.save("WF8_invoice_document_to_drive.json")
+
+# =====================================================================
+# WF9 - manager agent (Telegram bot #1)
+# =====================================================================
+w = WF("ERPwf09Manager01", "WF9 - סוכן המנהל (טלגרם)",
+       "## WF9 · סוכן המנהל\nבוט טלגרם #1, **לבעלים בלבד**: בצומת \"Owner?\" מחליפים OWNER_CHAT_ID ב-Chat ID שלך (@userinfobot).\n"
+       "הנתונים מחושבים מראש (Summarize לפי Status + Aggregate) והסוכן רק מנסח תשובה. רואה עד 100 חשבוניות.\n\n"
+       "**צריך:** Telegram Manager, Airtable, OpenAI.")
+w.add("Telegram Trigger", "n8n-nodes-base.telegramTrigger", 1.2,
+      {"updates": ["message"], "additionalFields": {}}, cred="tg_manager", webhookId=uid())
+w.add("Owner?", "n8n-nodes-base.if", 2.2, if_params([
+    cond("={{ String($json.message.chat.id) }}", "string", "equals", OWNER_CHAT_ID)]))
+w.add("Get Invoices", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_INV, "", limit=100, fields=["InvoiceNumber", "Total", "Status"]), cred="airtable",
+    alwaysOutputData=True)
+w.add("Totals by Status", "n8n-nodes-base.summarize", 1.1, {
+    "fieldsToSummarize": {"values": [{"aggregation": "sum", "field": "Total"},
+                                     {"aggregation": "count", "field": "id"}]},
+    "fieldsToSplitBy": "Status", "options": {}})
+w.add("Aggregate", "n8n-nodes-base.aggregate", 1,
+      {"aggregate": "aggregateAllItemData", "destinationFieldName": "stats", "options": {}})
+agent(w, "Manager Agent",
+      "=שאלת הבעלים: {{ $('Telegram Trigger').item.json.message.text }}\n\n"
+      "נתוני חשבוניות לפי סטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n"
+      "{{ JSON.stringify($json.stats) }}",
+      "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\n"
+      "השתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n"
+      "\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Issued. אם אין נתונים – אמור זאת.",
+      pos=None)
+add_model(w, "Manager Agent", (1200, 220))
+w.add("Reply", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+    "text": "={{ $json.output }}", "additionalFields": {"appendAttribution": False}},
+    cred="tg_manager")
+w.add("Not Allowed", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": "={{ $json.message.chat.id }}",
+    "text": "=הבוט הזה מיועד לבעלים בלבד. (Chat ID שלך: {{ $json.message.chat.id }})",
+    "additionalFields": {"appendAttribution": False}}, pos=(480, 220), cred="tg_manager")
+w.chain("Telegram Trigger", "Owner?")
+w.link("Owner?", "Get Invoices", out=0)
+w.link("Owner?", "Not Allowed", out=1)
+w.chain("Get Invoices", "Totals by Status", "Aggregate", "Manager Agent", "Reply")
+w.save("WF9_manager_agent_bot.json")
+
+# =====================================================================
+# WF13 - app webhook (Lovable / Base44)
+# =====================================================================
+API = f"=https://api.airtable.com/v0/{BASE}/{{{{ encodeURIComponent($('Webhook').item.json.body.table) }}}}"
+w = WF("ERPwf13AppHook01", "WF13 - Webhook לאפליקציה",
+       "## WF13 · Webhook לאפליקציה\nPOST עם JSON: `{ action, table, payload }`.\n"
+       "action: chat (עם message) · list · create · update (payload.id).\n"
+       "טבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\n"
+       "את ה-Production URL שומרים כ-secret באפליקציה.\n\n**צריך:** Airtable, OpenAI.")
+w.add("Webhook", "n8n-nodes-base.webhook", 2, {
+    "httpMethod": "POST", "path": "erp", "responseMode": "responseNode",
+    "options": {"allowedOrigins": "*"}}, webhookId=uid())
+w.add("Allowed?", "n8n-nodes-base.if", 2.2, if_params([
+    cond("={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
+         "boolean", "true")]))
+w.add("Route Action", "n8n-nodes-base.switch", 3.2, {
+    "rules": {"values": [
+        {"conditions": {"options": {"caseSensitive": True, "leftValue": "", "typeValidation": "loose", "version": 2},
+                        "conditions": [cond("={{ $json.body.action }}", "string", "equals", a)],
+                        "combinator": "and"},
+         "renameOutput": True, "outputKey": a}
+        for a in ["chat", "list", "create", "update"]]},
+    "looseTypeValidation": True, "options": {"fallbackOutput": "extra"}})
+x0 = w.x
+agent(w, "App Chat Agent", "={{ $json.body.message }}",
+      "אתה העוזר של בעל העסק \"ציוד מגן לכל\" בתוך אפליקציית הניהול. ענה בעברית ובקצרה.\n"
+      "לשאלות על מדיניות השתמש ב-policy_search ולשאלות על מוצרים ב-products_search. אל תמציא נתונים.\n"
+      "אין לך כלים לבצע פעולות או לכתוב לטבלאות – אל תציע לבצע שום פעולה (שליחת קישור, פתיחת בקשה, הזמנה) ואל תסיים בשאלה \"תרצה ש...\". ליצירה או עדכון של רשומות הפנה לטפסים באפליקציה.",
+      pos=(x0, -300))
+add_model(w, "App Chat Agent", (x0 - 120, -80))
+add_memory(w, "App Chat Agent", "erp-app", (x0 + 80, -80))
+add_kb_tools(w, "App Chat Agent", x0 + 300, -80)
+w.add("Respond Chat", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { reply: $json.output } }}", "options": {}},
+    pos=(x0 + 260, -300))
+http_common = {"authentication": "predefinedCredentialType", "nodeCredentialType": "airtableTokenApi",
+               "url": API, "options": {}}
+w.add("List Records", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="GET",
+      sendQuery=True, queryParameters={"parameters": [{"name": "pageSize", "value": "100"}]},
+      options={"pagination": {"pagination": {
+          "parameters": {"parameters": [{"type": "qs", "name": "offset", "value": "={{ $response.body.offset }}"}]},
+          "paginationCompleteWhen": "other", "completeExpression": "={{ !$response.body.offset }}",
+          "limitPagesFetched": True, "maxRequests": 20, "requestInterval": 250}}}),
+      pos=(x0, 0), cred="airtable")
+w.add("Create Record", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="POST",
+      sendBody=True, specifyBody="json",
+      jsonBody="={{ JSON.stringify({ records: [{ fields: $json.body.payload }], typecast: true }) }}"),
+      pos=(x0, 160), cred="airtable")
+w.add("Update Record", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="PATCH",
+      sendBody=True, specifyBody="json",
+      jsonBody="={{ JSON.stringify({ records: [{ id: $json.body.payload.id, fields: Object.fromEntries(Object.entries($json.body.payload).filter(([k]) => k !== 'id')) }], typecast: true }) }}"),
+      pos=(x0, 320), cred="airtable")
+w.add("Respond Data", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: true, records: $input.all().flatMap(i => i.json.records || []) } }}", "options": {}},
+    pos=(x0 + 260, 160))
+w.add("Respond Error", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: false, error: 'unknown action or table' } }}",
+    "options": {"responseCode": 400}}, pos=(x0, 500))
+w.chain("Webhook", "Allowed?")
+w.link("Allowed?", "Route Action", out=0)
+w.link("Allowed?", "Respond Error", out=1)
+w.link("Route Action", "App Chat Agent", out=0)
+w.link("Route Action", "List Records", out=1)
+w.link("Route Action", "Create Record", out=2)
+w.link("Route Action", "Update Record", out=3)
+w.link("Route Action", "Respond Error", out=4)
+w.link("App Chat Agent", "Respond Chat")
+for n in ["List Records", "Create Record", "Update Record"]:
+    w.link(n, "Respond Data")
+w.save("WF13_app_webhook.json")

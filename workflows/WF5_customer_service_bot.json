@@ -1,0 +1,321 @@
+{
+  "id": "ERPwf05CustServ1",
+  "name": "WF5 - סוכן שירות לקוחות (טלגרם)",
+  "nodes": [
+    {
+      "id": "5e479e39-45a6-4396-b955-1d5f49ba5ad4",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "content": "## WF5 · שירות לקוחות\nבוט טלגרם #2 (לקוחות). הסוכן עונה **רק** לפי המדיניות (WF6) וקטלוג המוצרים (WF7).\nהידע ב-Qdrant (קבוע), זיכרון השיחה ב-Supabase Postgres (לפי chat id).\n\n**צריך:** Telegram customers, OpenAI, Qdrant, Supabase.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "8c73e7b9-2e99-40c3-97b3-82bad8c5381f",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "YjlibYluVKcRAqMO",
+          "name": "Telegram customers"
+        }
+      },
+      "webhookId": "77fc7cb4-4f63-479d-b150-10eeeeb53c17"
+    },
+    {
+      "id": "ae443a45-17fd-4806-8df9-218195a92975",
+      "name": "Customer Service Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text || '(הודעה ללא טקסט)' }}",
+        "options": {
+          "systemMessage": "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\nענה תמיד בעברית, בקצרה ובאדיבות.\nלפני כל תשובה על מדיניות השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\nענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והצע לפנות לנציג אנושי במייל. אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\nאין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל."
+        }
+      }
+    },
+    {
+      "id": "b96ba423-1d07-4a0b-a846-3dc7c94178c7",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        120,
+        220
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "LxnU9ACCI0dmHv1o",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "f337f729-94b6-49be-b6d0-44f5382b4bf8",
+      "name": "Postgres Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        340,
+        220
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "tableName": "n8n_chat_histories",
+        "contextWindowLength": 8
+      },
+      "credentials": {
+        "postgres": {
+          "id": "22xxnQ4LYpnePCmn",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "aeac4f80-8bc7-4694-9dcc-34a950525dda",
+      "name": "policy_search",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        220
+      ],
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "מדיניות העסק: שעות פעילות, משלוחים, החזרות והחלפות, אחריות, תשלומים, מסמכי מס, סטטוסי הזמנה. השתמש בכלי הזה לכל שאלה על מדיניות.",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "policy"
+        },
+        "topK": 5,
+        "options": {}
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "eicLySXHGOCD4QVT",
+          "name": "Qdrant AI-ERP"
+        }
+      }
+    },
+    {
+      "id": "b92e0535-ad5f-4711-8d0d-507e54c8f507",
+      "name": "Embeddings 1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        400
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "LxnU9ACCI0dmHv1o",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "c818f3e2-10f0-4b75-ba21-12bd3ba3ca8d",
+      "name": "products_search",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        820,
+        220
+      ],
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "קטלוג המוצרים: שם, קטגוריה, מחיר, תיאור והאם במלאי. השתמש בכלי הזה לכל שאלה על מוצרים, מחירים וזמינות.",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "products"
+        },
+        "topK": 5,
+        "options": {}
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "eicLySXHGOCD4QVT",
+          "name": "Qdrant AI-ERP"
+        }
+      }
+    },
+    {
+      "id": "1be3ce36-d108-4312-8cc6-717a9cf38b5e",
+      "name": "Embeddings 2",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        820,
+        400
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "LxnU9ACCI0dmHv1o",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "1201dd40-7a4a-42d1-8c55-39a60f7fa281",
+      "name": "Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "YjlibYluVKcRAqMO",
+          "name": "Telegram customers"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Customer Service Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Customer Service Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "policy_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Customer Service Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings 1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "policy_search",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "products_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Customer Service Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings 2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "products_search",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Customer Service Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Service Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  }
+}

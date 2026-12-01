@@ -1,0 +1,16 @@
+# secrets and personal files - never commit
+ERP PASS.txt
+*.env
+.env
+.env.*
+!.env.example
+
+# course brief (John Bryce material)
+*.docx
+
+# local tooling
+.claude/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,341 @@
+{
+  "id": "ERPwf09Manager01",
+  "name": "WF9 - סוכן המנהל (טלגרם)",
+  "nodes": [
+    {
+      "id": "0deff4dd-5295-4266-b63e-a469b37faa76",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "content": "## WF9 · סוכן המנהל\nבוט טלגרם #1, **לבעלים בלבד**: בצומת \"Owner?\" מחליפים OWNER_CHAT_ID ב-Chat ID שלך (@userinfobot).\nהנתונים מחושבים מראש (Summarize לפי Status + Aggregate) והסוכן רק מנסח תשובה. רואה עד 100 חשבוניות.\n\n**צריך:** Telegram Manager, Airtable, OpenAI.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "2b80c81a-2f62-4a7c-a17d-322489edc051",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "sstqGkOsuqEr2Zyt",
+          "name": "Telegram Manager"
+        }
+      },
+      "webhookId": "ca87b591-244d-499c-acb1-de201977ab0c"
+    },
+    {
+      "id": "bed4526f-5300-4055-a4b7-371c860f903d",
+      "name": "Owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "40ba6e13-031a-4996-b746-45386d3ce0bf",
+              "leftValue": "={{ String($json.message.chat.id) }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "891820175"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "4e085433-3c71-4978-a71c-9a402067232a",
+      "name": "Get Invoices",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "filterByFormula": "",
+        "returnAll": false,
+        "options": {
+          "fields": [
+            "InvoiceNumber",
+            "Total",
+            "Status"
+          ]
+        },
+        "limit": 100
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "0db83a2f-89c4-4c2d-96ba-1f05e3dc8418",
+      "name": "Totals by Status",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "Total"
+            },
+            {
+              "aggregation": "count",
+              "field": "id"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "Status",
+        "options": {}
+      }
+    },
+    {
+      "id": "009c6d92-1f77-4a2f-b430-5cd33e6587de",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "stats",
+        "options": {}
+      }
+    },
+    {
+      "id": "96e5272b-2de3-4f13-bf43-ab55a352de24",
+      "name": "Manager Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=שאלת הבעלים: {{ $('Telegram Trigger').item.json.message.text }}\n\nנתוני חשבוניות לפי סטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n{{ JSON.stringify($json.stats) }}",
+        "options": {
+          "systemMessage": "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\nהשתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Issued. אם אין נתונים – אמור זאת."
+        }
+      }
+    },
+    {
+      "id": "63699a66-6ca3-42ae-acbf-e5d4300bb04e",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        220
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "LxnU9ACCI0dmHv1o",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "05c6bcf2-5b59-485b-9a5f-435d2ca0e9ad",
+      "name": "Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "sstqGkOsuqEr2Zyt",
+          "name": "Telegram Manager"
+        }
+      }
+    },
+    {
+      "id": "fdec093d-d0ac-487c-a866-f9400c33844d",
+      "name": "Not Allowed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        220
+      ],
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "=הבוט הזה מיועד לבעלים בלבד. (Chat ID שלך: {{ $json.message.chat.id }})",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "sstqGkOsuqEr2Zyt",
+          "name": "Telegram Manager"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Manager Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner?": {
+      "main": [
+        [
+          {
+            "node": "Get Invoices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not Allowed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Invoices": {
+      "main": [
+        [
+          {
+            "node": "Totals by Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Totals by Status": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Manager Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  }
+}

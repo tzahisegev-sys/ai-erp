@@ -1,0 +1,310 @@
+{
+  "id": "ERPwf02LeadsDup1",
+  "name": "WF2 - קליטת לידים וסינון כפילויות",
+  "nodes": [
+    {
+      "id": "adaa125b-3d64-4197-a9ea-fb03c3dbb0ae",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "content": "## WF2 · קליטת לידים וסינון כפילויות\nכל דקה בודק לידים חדשים.\nמחפש לידים **אחרים** עם אותו Email, סופר אותם (Summarize)\nואם יש → מסמן את הליד החדש Status=Duplicate (ו-WF3 לא ישלח לו מייל).\n\n**צריך:** Airtable.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "f4cb1d97-68a2-41f0-af3e-f9fde9b2c98f",
+      "name": "Airtable Trigger",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldYjGulyMMRFkL7"
+        },
+        "triggerField": "Created",
+        "additionalFields": {
+          "fields": "Name,Email,Company,Status"
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "696158e2-896d-41b4-a638-abbc8c931c47",
+      "name": "Lead Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4858bbe3-1169-4203-aece-a90e807d9fbe",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "4b8c305e-c2b2-449c-9e00-7dc3c3cbd241",
+              "name": "Email",
+              "value": "={{ ($json.fields.Email || '').trim().toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "395d95b4-db46-4ef4-8ea1-671601b524b3",
+      "name": "Find Same Email",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldYjGulyMMRFkL7"
+        },
+        "filterByFormula": "=AND({Email} != '', LOWER({Email}) = '{{ $json.Email }}', RECORD_ID() != '{{ $json.id }}')",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Email"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "cce54028-0a92-4d2a-aaf2-5970f16560d0",
+      "name": "Tag New Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d8bca0f-6f53-4efb-9922-e7f12927f1fe",
+              "name": "newLeadId",
+              "value": "={{ $('Lead Fields').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "27ccc6c1-833c-4235-8e0d-da1e81a97b0d",
+              "name": "matchId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "990e96f4-7d6f-48ef-b33e-d27c534a0562",
+      "name": "Count Duplicates",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "count",
+              "field": "matchId"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "newLeadId",
+        "options": {}
+      }
+    },
+    {
+      "id": "0aaf487d-7b6d-48fe-a9c5-1d2c8b424433",
+      "name": "Mark Duplicate",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbldYjGulyMMRFkL7"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.newLeadId }}",
+            "Status": "Duplicate"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Airtable Trigger": {
+      "main": [
+        [
+          {
+            "node": "Lead Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Fields": {
+      "main": [
+        [
+          {
+            "node": "Find Same Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Same Email": {
+      "main": [
+        [
+          {
+            "node": "Tag New Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag New Lead": {
+      "main": [
+        [
+          {
+            "node": "Count Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Mark Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  }
+}

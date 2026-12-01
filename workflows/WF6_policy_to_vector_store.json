@@ -1,0 +1,232 @@
+{
+  "id": "ERPwf06PolicyVec",
+  "name": "WF6 - מדיניות למאגר וקטורי",
+  "nodes": [
+    {
+      "id": "9a7c2bce-3920-421c-9a8c-d79b9f83a070",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "content": "## WF6 · מדיניות → מאגר וקטורי\n**ידני.** המדיניות יושבת בצומת \"עריכת שדות\" – פותחים, עורכים את הטקסט ומריצים שוב.\nהמאגר ב-Qdrant (collection: policy) – קבוע, נשמר גם אחרי הפעלה מחדש. כל הרצה מוחקת ובונה מחדש.\n\n**צריך:** OpenAI, Qdrant.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "95f11b97-5ce9-4f91-aec2-e86530b62131",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3b43abf8-1b37-4a82-9056-eddb1d9a8eb4",
+      "name": "עריכת שדות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "199a53dd-b1da-43e1-88f3-6b532903bcf9",
+              "name": "policy",
+              "value": "מדיניות העסק – ציוד מגן לכל\n\nשעות פעילות: ימים א'-ה' 09:00-18:00, יום ו' 09:00-13:00. בשבת ובחגים העסק סגור. שירות הלקוחות בטלגרם זמין 24/7, ופניות שדורשות נציג אנושי מטופלות בשעות הפעילות.\n\nמשלוחים: משלוח רגיל לכל הארץ תוך 3-5 ימי עסקים בעלות 29 ₪. משלוח חינם בהזמנה מעל 300 ₪. משלוח אקספרס תוך יום עסקים אחד באזור המרכז בעלות 49 ₪. איסוף עצמי מהחנות ללא עלות.\n\nהחזרות והחלפות: ניתן להחזיר מוצר תוך 14 יום מיום הקבלה, באריזה המקורית ובמצב חדש, עם חשבונית. ההחזר ניתן באמצעי התשלום המקורי בניכוי דמי ביטול של 5% או 100 ₪ (הנמוך מביניהם), בהתאם לחוק הגנת הצרכן. החלפה למוצר אחר – ללא עלות תוך 14 יום. מוצר פגום מוחלף או מוחזר במלואו.\n\nאחריות: כל המוצרים באחריות יבואן רשמי לשנה לפחות, אלא אם צוין אחרת. האחריות אינה מכסה נזק פיזי, נזקי מים או שימוש לא סביר. לתיקון באחריות יש להביא את המוצר עם החשבונית.\n\nתשלומים ומחירים: כל המחירים בשקלים וכוללים מע\"מ 18%. אמצעי תשלום: כרטיס אשראי, ביט, העברה בנקאית. עד 3 תשלומים ללא ריבית בהזמנה מעל 500 ₪.\n\nמסמכי מס: על כל רכישה מופקת חשבונית מס/קבלה, הנשלחת כקישור. לעסקים – ניתן לבקש חשבונית מס על שם החברה עם מספר עוסק.\n\nסטטוסים של הזמנה: התקבלה ← בטיפול ← נשלחה ← נמסרה. ניתן לבטל הזמנה ללא עלות עד שהיא בסטטוס \"נשלחה\".\n\nגבולות לסוכן: הסוכן לא מבטיח הנחות, החזרים או זמני אספקה מעבר למדיניות זו, לא מבקש פרטי אשראי, ולא מתחייב לפרטים שאינם מופיעים כאן או בקטלוג. במקרה של ספק – מפנה לנציג אנושי.\n\nטון שיחה: אדיב, חם ותמציתי, בעברית פשוטה, בגוף ראשון רבים (\"אנחנו\").",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c8268ce2-7cf6-4438-a16b-8528730be104",
+      "name": "Clear Collection",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "https://e6161691-1afd-45a9-8bf0-e46ebfe9c522.eu-west-1-0.aws.cloud.qdrant.io:6333/collections/policy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "qdrantApi",
+        "options": {}
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "eicLySXHGOCD4QVT",
+          "name": "Qdrant AI-ERP"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "id": "b25036b7-d4ce-4bd1-a1e0-f192cc23456b",
+      "name": "Insert into Qdrant",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "policy"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "eicLySXHGOCD4QVT",
+          "name": "Qdrant AI-ERP"
+        }
+      }
+    },
+    {
+      "id": "03b5b492-4286-4dfa-81cb-516c74babe67",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        600,
+        220
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "LxnU9ACCI0dmHv1o",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "ca774bf3-caa5-4a43-92ca-b93e598822a2",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        840,
+        220
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $('עריכת שדות').item.json.policy }}",
+        "textSplittingMode": "custom",
+        "options": {}
+      }
+    },
+    {
+      "id": "24e26bbe-7298-470f-aded-311fa6e833bf",
+      "name": "Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        840,
+        420
+      ],
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "עריכת שדות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עריכת שדות": {
+      "main": [
+        [
+          {
+            "node": "Clear Collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Collection": {
+      "main": [
+        [
+          {
+            "node": "Insert into Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Insert into Qdrant",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Insert into Qdrant",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  }
+}
