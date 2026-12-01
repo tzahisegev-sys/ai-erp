@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERP&amp;AI · מערכות ERP מותאמות אישית בשילוב סוכני AI</title>
+<meta name="description" content="מערכת ניהול לחנות ציוד מגן ובטיחות: ארבעה סוכני AI, אחד-עשר תהליכים אוטומטיים ב-n8n, חשבוניות מס ב-PDF ומע״מ ישראלי – בממשק אחד בעברית.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#181b34; --navy-2:#20244a; --accent:#6161ff; --accent-dark:#4b4be0;
+  --violet:#8b5cf6; --rose:#f43f5e; --amber:#f6a43b;
+  --bg:#f5f6fb; --card:#fff; --ink:#181b34; --muted:#5a5f7d; --line:#e6e8f2;
+  --pill:#ececff;
+  --t-green:#e3f7eb; --t-orange:#fff1de; --t-blue:#e6efff; --t-purple:#efe9ff; --t-red:#ffe4e8;
+  --c-green:#1a8a4a; --c-orange:#b8620a; --c-blue:#2a5bd7; --c-purple:#6b3fd4; --c-red:#c8233f;
+  --shadow:0 1px 3px rgba(24,27,52,.06);
+  --shadow-lg:0 20px 50px -20px rgba(24,27,52,.35);
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;overflow-x:hidden;font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{line-height:1.2;margin:0}
+p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;top:-60px;right:16px;background:#fff;color:var(--ink);padding:10px 14px;border-radius:8px;z-index:100}
+.skip:focus{top:12px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 16px/1 Rubik,sans-serif;padding:14px 22px;border-radius:10px;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 8px 24px -6px rgba(97,97,255,.6)}
+.btn-primary:hover{background:var(--accent-dark);transform:translateY(-1px)}
+.btn-ghost{background:rgba(255,255,255,.05);color:#fff;border-color:rgba(255,255,255,.1)}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.btn-sm{padding:10px 16px;font-size:15px}
+
+/* header */
+.site-header{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .25s,box-shadow .25s}
+.site-header.solid{background:var(--navy);box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.nav{display:flex;align-items:center;gap:24px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.brand-logo{width:40px;height:40px;background:#fff;border-radius:10px;padding:4px;flex:none}
+.brand-logo img{width:100%;height:100%;object-fit:contain}
+.brand b{font-weight:700;font-size:20px;display:block;line-height:1.1;text-align:right}
+.brand small{display:block;font-size:12px;color:#b9bce0;font-weight:500;margin-top:2px}
+.nav-links{display:flex;gap:22px;list-style:none;margin:0 auto 0 0;padding:0;margin-inline-start:auto}
+.nav-links a{color:#d6d8f2;text-decoration:none;font-size:15px;font-weight:500}
+.nav-links a:hover{color:#fff}
+.menu-btn{display:none;background:none;border:0;color:#fff;padding:8px;cursor:pointer;margin-inline-start:auto}
+@media (max-width:900px){
+  .nav-links{display:none;position:absolute;top:68px;inset-inline:0;background:var(--navy);flex-direction:column;padding:12px 20px 20px;gap:4px;margin:0}
+  .nav-links.open{display:flex}
+  .nav-links a{display:block;padding:10px 0}
+  .menu-btn{display:block}
+  .nav .btn{display:none}
+}
+
+/* dark sections + glows */
+.dark{background:var(--navy);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+.glow{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35;z-index:-1;pointer-events:none}
+.g1{width:460px;height:460px;background:var(--accent);top:-120px;right:-80px}
+.g2{width:380px;height:380px;background:var(--violet);bottom:-120px;left:10%}
+.g3{width:240px;height:240px;background:var(--rose);top:30%;left:-60px;opacity:.2}
+.g4{width:260px;height:260px;background:var(--amber);bottom:10%;right:35%;opacity:.18}
+
+/* hero */
+.hero{padding:130px 0 80px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);background:var(--pill);padding:6px 14px;border-radius:999px;margin-bottom:16px}
+.dark .eyebrow{background:rgba(97,97,255,.18);color:#c9c9ff}
+.hero h1{font-size:clamp(34px,5.4vw,58px);font-weight:700;letter-spacing:-.01em}
+.grad{background:linear-gradient(90deg,var(--accent),var(--violet),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:#c4c7e6;font-size:18px;margin:20px 0 30px;max-width:560px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px;padding-top:28px;border-top:1px solid rgba(255,255,255,.1)}
+.stat b{display:block;font-size:34px;font-weight:700;line-height:1}
+.stat span{font-size:13px;color:#b9bce0}
+@media (max-width:960px){.hero-grid{grid-template-columns:1fr}.hero{padding-top:110px}}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* hero mock */
+.mock-stage{position:relative;padding:30px 10px}
+.mock{background:#fff;color:var(--ink);border-radius:16px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);display:grid;grid-template-columns:54px 1fr;overflow:hidden;min-height:330px}
+.mock-side{background:var(--navy-2);display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0}
+.mock-side i{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.12)}
+.mock-side i.on{background:var(--accent)}
+.mock-main{padding:18px}
+.kpi{background:var(--t-purple);border-radius:12px;padding:12px 14px}
+.kpi small{font-size:12px;color:var(--muted)}
+.kpi b{display:flex;align-items:baseline;gap:8px;font-size:24px}
+.up{font-size:13px;color:var(--c-green);font-weight:600}
+.chart{margin:12px 0;height:90px}
+.chart svg{width:100%;height:100%}
+.mini-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mini-list li{display:flex;justify-content:space-between;align-items:center;font-size:13px;background:var(--bg);border-radius:8px;padding:7px 10px}
+.float-card{position:absolute;background:#fff;color:var(--ink);border-radius:12px;padding:10px 12px;font-size:13px;box-shadow:var(--shadow-lg);display:flex;gap:10px;align-items:center;max-width:250px;animation:float 6s ease-in-out infinite}
+.float-card .ic{width:32px;height:32px;flex:none}
+.fc1{top:0;left:-10px}
+.fc2{bottom:4px;right:-6px;animation-delay:-3s}
+.mock-stage .mock{animation:float 8s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (max-width:520px){.fc1{left:0}.fc2{right:0}.float-card{max-width:220px;font-size:12px}}
+
+/* pills */
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.p-new{background:var(--t-blue);color:var(--c-blue)}
+.p-sent{background:var(--t-orange);color:var(--c-orange)}
+.p-replied{background:var(--t-purple);color:var(--c-purple)}
+.p-paid{background:var(--t-green);color:var(--c-green)}
+.p-invalid{background:var(--t-red);color:var(--c-red)}
+
+/* light sections */
+section.light{padding:88px 0}
+section.alt{background:var(--bg)}
+.head{text-align:center;max-width:680px;margin:0 auto 44px}
+.head h2{font-size:clamp(28px,3.4vw,36px);font-weight:700}
+.head p{color:var(--muted);margin-top:10px;font-size:17px}
+.grid{display:grid;gap:20px}
+.g-4{grid-template-columns:repeat(4,1fr)}
+.g-3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1000px){.g-4{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px){.g-4,.g-3{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:24px}
+section:not(.alt) .card{box-shadow:0 1px 3px rgba(24,27,52,.06),0 0 0 1px var(--line)}
+.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}
+.ic svg{width:20px;height:20px}
+.ic.green{background:var(--t-green);color:var(--c-green)}
+.ic.orange{background:var(--t-orange);color:var(--c-orange)}
+.ic.blue{background:var(--t-blue);color:var(--c-blue)}
+.ic.purple{background:var(--t-purple);color:var(--c-purple)}
+.card h3{font-size:19px;font-weight:700;margin-top:16px}
+.channel{font-size:13px;color:var(--accent);font-weight:600;margin-top:4px}
+.card p{color:var(--muted);margin-top:10px;font-size:15px}
+.agent{display:flex;flex-direction:column}
+.bubble{margin-top:auto;padding-top:18px}
+.bubble span{display:inline-block;background:var(--bg);border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:14px}
+.alt .bubble span{background:#f0f1f8}
+
+/* workflows */
+.wf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.wf{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px}
+.wf-top{display:flex;align-items:center;gap:10px}
+.code{font:700 12px/1 ui-monospace,Consolas,monospace;background:var(--navy);color:#fff;padding:6px 8px;border-radius:6px;direction:ltr}
+.wf h3{font-size:15px;font-weight:600}
+.chip{align-self:flex-start;font-size:12px;color:var(--muted);background:var(--bg);border-radius:999px;padding:3px 10px;display:inline-flex;align-items:center;gap:6px}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+/* flow */
+.flow{list-style:none;padding:0;margin:0;display:flex;align-items:stretch;gap:0;counter-reset:step}
+.flow li{flex:1;display:flex;align-items:center}
+.step{background:#fff;border-radius:var(--r);box-shadow:var(--shadow),0 0 0 1px var(--line);padding:18px 14px;text-align:center;font-weight:500;font-size:15px;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;counter-increment:step}
+.step::before{content:counter(step);width:28px;height:28px;border-radius:50%;background:var(--pill);color:var(--accent);font-weight:700;display:grid;place-items:center;font-size:14px}
+.arrow{flex:none;width:34px;display:grid;place-items:center;color:#a6a9cf}
+.arrow svg{width:20px;height:20px}
+@media (max-width:860px){
+  .flow{flex-direction:column}
+  .flow li{flex-direction:column}
+  .arrow svg{transform:rotate(-90deg)}
+  .arrow{height:30px}
+}
+.doc-types{margin-top:28px}
+.doc{display:flex;gap:14px;align-items:center}
+.doc h3{margin:0;font-size:17px}
+.num{font:600 13px ui-monospace,Consolas,monospace;color:var(--muted);direction:ltr;display:inline-block}
+.note{text-align:center;margin-top:20px;color:var(--muted);font-size:15px}
+.note b{color:var(--ink)}
+
+/* app mock */
+.app-wrap{display:grid;grid-template-columns:1fr 280px;gap:32px;align-items:center}
+@media (max-width:960px){.app-wrap{grid-template-columns:1fr}}
+.app{background:#fff;border-radius:16px;box-shadow:var(--shadow-lg);overflow:hidden;display:grid;grid-template-columns:170px 1fr;min-height:380px;position:relative}
+.app-side{background:var(--navy);color:#c4c7e6;padding:16px 12px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.app-side .b{color:#fff;font-weight:700;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.app-side .b img{width:24px;height:24px;background:#fff;border-radius:6px;padding:2px}
+.app-side span{padding:7px 10px;border-radius:8px}
+.app-side span.on{background:rgba(97,97,255,.25);color:#fff}
+.app-main{padding:18px;background:var(--bg);display:grid;gap:12px;align-content:start}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted)}
+.tile b{display:block;color:var(--ink);font-size:18px}
+.app-row{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+.panel{background:#fff;border-radius:10px;padding:12px;font-size:12px;color:var(--muted)}
+.panel h4{margin:0 0 8px;color:var(--ink);font-size:13px}
+.funnel{display:grid;gap:6px}
+.funnel i{display:block;height:14px;border-radius:4px;background:var(--accent)}
+.ai-fab{position:absolute;bottom:14px;left:14px;background:var(--accent);color:#fff;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:600;box-shadow:0 8px 20px -6px rgba(97,97,255,.7)}
+.features{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.features li{display:flex;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);font-weight:500;font-size:15px}
+.features .ic{width:32px;height:32px;border-radius:8px}
+.features .ic svg{width:16px;height:16px}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}.app{grid-template-columns:1fr}.app-side{display:none}.app-row{grid-template-columns:1fr}}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:center}
+@media (max-width:960px){.arch{grid-template-columns:1fr}}
+.hub{position:relative;aspect-ratio:1/1;max-width:560px;width:100%;margin:0 auto}
+.hub svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);background:#fff;border-radius:12px;box-shadow:var(--shadow),0 0 0 1px var(--line);padding:8px 12px;text-align:center;font-size:13px;font-weight:600;min-width:92px}
+.node small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.node.core{background:var(--navy);color:#fff;padding:18px 20px;font-size:20px;box-shadow:0 0 0 8px rgba(97,97,255,.15),0 20px 40px -10px rgba(97,97,255,.5)}
+.node.core small{color:#b9bce0;font-size:12px}
+@media (max-width:520px){.node{font-size:11px;min-width:0;padding:6px 8px}.node small{font-size:10px}.node.core{font-size:16px;padding:12px 14px}}
+.secure{background:var(--navy);color:#fff;border-radius:var(--r);padding:26px;position:relative;overflow:hidden;isolation:isolate}
+.secure .ic{background:rgba(97,97,255,.25);color:#c9c9ff}
+.secure p{color:#d6d8f2;margin-top:14px;font-size:16px}
+
+/* contact */
+.contact-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:start}
+@media (max-width:900px){.contact-grid{grid-template-columns:1fr}}
+.pitch h2{font-size:clamp(28px,3.4vw,36px)}
+.pitch > p{color:var(--muted);margin-top:12px;font-size:17px}
+.checks{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
+.checks li{display:flex;gap:10px;align-items:center;font-weight:500}
+.checks .ic{width:28px;height:28px;border-radius:50%}
+.checks .ic svg{width:14px;height:14px}
+.form-card{padding:28px;position:relative}
+.field{margin-bottom:16px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}
+label{display:block;font-weight:500;font-size:14px;margin-bottom:6px}
+label .req{color:var(--c-red)}
+input[type=text],input[type=email],input[type=tel],textarea{width:100%;font:16px Rubik,sans-serif;padding:11px 13px;border:1px solid #d3d6e6;border-radius:10px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(97,97,255,.2)}
+input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--c-red)}
+input[type=email],input[type=tel]{direction:ltr;text-align:right}
+textarea{min-height:100px;resize:vertical}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.err{font-size:13px;color:var(--c-red);margin-top:4px;min-height:0}
+.err:empty{display:none}
+.consent{display:flex;gap:10px;align-items:flex-start}
+.consent input{width:18px;height:18px;margin-top:3px;accent-color:var(--accent);flex:none}
+.consent label{font-weight:400;margin:0}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;opacity:0}
+.submit{width:100%;margin-top:8px}
+.submit[disabled]{opacity:.75;cursor:progress}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}
+.submit[disabled] .spinner{display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.form-msg{margin-top:14px;font-size:14px;color:var(--c-red)}
+.form-msg:empty{display:none}
+.success{text-align:center;padding:40px 10px}
+.success .ic{width:56px;height:56px;border-radius:50%;margin:0 auto 16px}
+.success .ic svg{width:28px;height:28px}
+.success p{font-size:19px;font-weight:600}
+
+/* CTA + footer */
+.cta{padding:80px 0;text-align:center}
+.cta h2{font-size:clamp(28px,3.6vw,40px)}
+.cta .hero-cta{justify-content:center;margin-top:26px}
+footer{background:#11132a;color:#b9bce0;padding:28px 0;font-size:14px}
+.foot{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.foot nav{display:flex;gap:20px}
+.foot a{color:#d6d8f2;text-decoration:none}
+.foot a:hover{color:#fff;text-decoration:underline}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">דילוג לתוכן</a>
+
+<!-- shared icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M4 8l4 4 4-6 4 6 4-4-2 10H6z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 5-7"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h11.2L21 8H6.2"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-header" id="top-header">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="ERP&amp;AI – לראש העמוד">
+      <span><b dir="ltr">ERP&amp;AI</b><small>מערכות ERP מותאמות אישית בשילוב סוכני AI</small></span>
+    </a>
+    <button class="menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="תפריט"><svg width="24" height="24"><use href="#i-menu"/></svg></button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#agents">סוכנים</a></li>
+      <li><a href="#automations">אוטומציות</a></li>
+      <li><a href="#tax">מסמכי מס</a></li>
+      <li><a href="#architecture">ארכיטקטורה</a></li>
+      <li><a href="#contact">צור קשר</a></li>
+    </ul>
+    <a class="btn btn-primary btn-sm" href="https://tzahisegev-sys.github.io/ai-erp/dashboard/Dashboard.html">כניסה למערכת</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- 1. HERO -->
+<section class="dark hero" id="top" aria-labelledby="hero-title">
+  <span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span><span class="glow g4"></span>
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">פלטפורמת ERP עם סוכני בינה מלאכותית</span>
+      <h1 id="hero-title">העסק שלך עובד, <span class="grad">גם כשאתה בשטח</span></h1>
+      <p class="hero-sub">מערכת ניהול לחנות ציוד מגן ובטיחות: ארבעה סוכני AI, אחד-עשר תהליכים אוטומטיים ב-n8n, חשבוניות מס ב-PDF ומע״מ ישראלי – בממשק אחד בעברית.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#contact">השאירו פרטים</a>
+        <a class="btn btn-ghost" href="https://tzahisegev-sys.github.io/ai-erp/dashboard/Dashboard.html?demo=1">לצפייה בהדגמה</a>
+      </div>
+      <dl class="stats">
+        <div class="stat"><dt class="sr-only">סוכני AI</dt><dd style="margin:0"><b>4</b><span>סוכני AI</span></dd></div>
+        <div class="stat"><dt class="sr-only">תהליכים ב-n8n</dt><dd style="margin:0"><b>11</b><span>תהליכים ב-n8n</span></dd></div>
+        <div class="stat"><dt class="sr-only">סוגי מסמכי מס</dt><dd style="margin:0"><b>3</b><span>סוגי מסמכי מס</span></dd></div>
+        <div class="stat"><dt class="sr-only">מע״מ</dt><dd style="margin:0"><b>18%</b><span>מע״מ מחושב אוטומטית</span></dd></div>
+      </dl>
+    </div>
+
+    <div class="mock-stage" aria-hidden="true">
+      <div class="mock">
+        <div class="mock-side"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="mock-main">
+          <div class="kpi"><small>הכנסות החודש</small><b>₪20,121 <span class="up">▲70%</span></b></div>
+          <div class="chart">
+            <svg viewBox="0 0 300 90" preserveAspectRatio="none">
+              <defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6161ff" stop-opacity=".35"/><stop offset="1" stop-color="#6161ff" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0 75 C30 70 45 60 75 62 S120 40 150 45 S200 22 225 28 S270 10 300 8 V90 H0Z" fill="url(#ag)"/>
+              <path d="M0 75 C30 70 45 60 75 62 S120 40 150 45 S200 22 225 28 S270 10 300 8" fill="none" stroke="#6161ff" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <ul class="mini-list">
+            <li><span>מפעלי גליל בע״מ</span><span class="pill p-new">חדש</span></li>
+            <li><span>בנייה ירוקה</span><span class="pill p-sent">נשלח</span></li>
+            <li><span>לוגיסטיקה צפון</span><span class="pill p-replied">השיב</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="float-card fc1"><span class="ic green"><svg><use href="#i-doc"/></svg></span><span><b dir="ltr">INR-1001</b> הופקה · PDF נשמר בדרייב</span></div>
+      <div class="float-card fc2"><span class="ic purple"><svg><use href="#i-chat"/></svg></span><span>סוכן שירות: המחיר של מסכת חצי פנים הוא ₪110</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. AGENTS -->
+<section class="light alt" id="agents" aria-labelledby="agents-title">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">הסוכנים</span>
+      <h2 id="agents-title">ארבעה עובדים דיגיטליים, לכל אחד תפקיד ברור</h2>
+      <p>כל סוכן עובד בערוץ שלו ועונה רק ממה שיש במערכת.</p>
+    </div>
+    <div class="grid g-4">
+      <article class="card agent reveal">
+        <span class="ic blue"><svg><use href="#i-chat"/></svg></span>
+        <h3>סוכן שירות לקוחות</h3>
+        <div class="channel">טלגרם · RAG</div>
+        <p>עונה ללקוחות על מדיניות, מוצרים, מחירים ומלאי – רק ממה שכתוב בקטלוג ובמדיניות, וזוכר את השיחה.</p>
+        <div class="bubble"><span>"יש לכם נעלי בטיחות S3?"</span></div>
+      </article>
+      <article class="card agent reveal">
+        <span class="ic orange"><svg><use href="#i-crown"/></svg></span>
+        <h3>סוכן המנהל</h3>
+        <div class="channel">טלגרם, לבעלים בלבד</div>
+        <p>מסכם הכנסות, חשבוניות פתוחות ומה עוד לא שולם.</p>
+        <div class="bubble"><span>"מה ההכנסות החודש?"</span></div>
+      </article>
+      <article class="card agent reveal">
+        <span class="ic green"><svg><use href="#i-mail"/></svg></span>
+        <h3>סוכן מכירות</h3>
+        <div class="channel">Gmail</div>
+        <p>שולח מייל ראשון מותאם לכל ליד חדש, ומזהה כשהליד עונה.</p>
+        <div class="bubble"><span>"הליד השיב – הסטטוס עודכן"</span></div>
+      </article>
+      <article class="card agent reveal">
+        <span class="ic purple"><svg><use href="#i-spark"/></svg></span>
+        <h3>העוזר באפליקציה</h3>
+        <div class="channel">צ'אט בתוך מערכת הניהול</div>
+        <p>על אותו ידע של המדיניות והמוצרים.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 3. AUTOMATIONS -->
+<section class="light" id="automations" aria-labelledby="auto-title">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">אוטומציות</span>
+      <h2 id="auto-title">אחד-עשר תהליכים שמריצים את העסק</h2>
+      <p>כל תהליך רץ ב-n8n, לפי טריגר ברור.</p>
+    </div>
+    <div class="wf-grid">
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF1</span><h3>אימות מסמכי מס ומע״מ</h3></div><span class="chip">מסמך חדש</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF2</span><h3>קליטת לידים וזיהוי כפילויות</h3></div><span class="chip">ליד חדש</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF3</span><h3>מייל ראשון לליד</h3></div><span class="chip">כל 3 שעות</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF4</span><h3>בדיקת תשובות במייל</h3></div><span class="chip">כל 30 דקות</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF5</span><h3>סוכן שירות לקוחות</h3></div><span class="chip">הודעת טלגרם</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF6</span><h3>מדיניות למאגר הידע</h3></div><span class="chip">ידני</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF7</span><h3>קטלוג מוצרים למאגר הידע</h3></div><span class="chip">ידני</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF8</span><h3>הפקת מסמך PDF והעלאה לדרייב</h3></div><span class="chip">כל דקה</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF9</span><h3>סוכן המנהל</h3></div><span class="chip">הודעת טלגרם</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF13</span><h3>ה-API של האפליקציה</h3></div><span class="chip">Webhook מאובטח</span></div>
+      <div class="wf reveal"><div class="wf-top"><span class="code">WF14</span><h3>טופס הלידים מדף הנחיתה</h3></div><span class="chip">Webhook ציבורי</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. TAX DOCS -->
+<section class="light alt" id="tax" aria-labelledby="tax-title">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">מסמכי מס</span>
+      <h2 id="tax-title">מהזמנה לחשבונית PDF, בלי שאף אחד נוגע</h2>
+      <p>חמישה שלבים, אפס הקלדה כפולה.</p>
+    </div>
+    <ol class="flow reveal">
+      <li><div class="step">הזמנה עם כמה מוצרים</div></li>
+      <li><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><div class="step">חשבונית מס / חשבונית מס-קבלה</div></li>
+      <li><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><div class="step">WF1 מחשב מע״מ 18%</div></li>
+      <li><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><div class="step">WF8 נותן מספר רץ ומפיק PDF בעברית</div></li>
+      <li><span class="arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span><div class="step">הקובץ בדרייב והקישור במערכת</div></li>
+    </ol>
+    <div class="grid g-3 doc-types">
+      <div class="card doc reveal"><span class="ic blue"><svg><use href="#i-doc"/></svg></span><div><h3>חשבונית מס</h3><span class="num">INV-1001, INV-1002…</span></div></div>
+      <div class="card doc reveal"><span class="ic purple"><svg><use href="#i-doc"/></svg></span><div><h3>חשבונית מס/קבלה</h3><span class="num">INR-1001, INR-1002…</span></div></div>
+      <div class="card doc reveal"><span class="ic green"><svg><use href="#i-doc"/></svg></span><div><h3>קבלה</h3><span class="num">RCP-1001, RCP-1002…</span></div></div>
+    </div>
+    <p class="note reveal"><b>קבלה מסמנת אוטומטית את החשבונית המקורית כשולמה.</b></p>
+  </div>
+</section>
+
+<!-- 5. ADMIN APP -->
+<section class="light" id="app" aria-labelledby="app-title">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">מערכת הניהול</span>
+      <h2 id="app-title">כל העסק במסך אחד</h2>
+      <p>לקוחות, לידים, הזמנות ומסמכים – באותו ממשק.</p>
+    </div>
+    <div class="app-wrap">
+      <div class="app reveal" aria-hidden="true">
+        <div class="app-side">
+          <div class="b"><img src="logo.png" alt="">ציוד מגן לכל</div>
+          <span class="on">דשבורד</span><span>לקוחות</span><span>לידים</span><span>הזמנות</span><span>מוצרים</span><span>חשבוניות</span><span>משימות</span>
+        </div>
+        <div class="app-main">
+          <div class="tiles">
+            <div class="tile" style="background:var(--t-purple)">הכנסות החודש<b>₪20,121</b></div>
+            <div class="tile" style="background:var(--t-green)">שולם<b>12</b></div>
+            <div class="tile" style="background:var(--t-orange)">פתוחות<b>4</b></div>
+            <div class="tile" style="background:var(--t-blue)">לידים חדשים<b>7</b></div>
+          </div>
+          <div class="app-row">
+            <div class="panel"><h4>הכנסות</h4>
+              <svg viewBox="0 0 300 100" preserveAspectRatio="none" style="width:100%;height:110px">
+                <path d="M0 85 C40 80 60 70 90 66 S140 50 170 52 S220 30 250 26 S285 14 300 12 V100 H0Z" fill="url(#ag)"/>
+                <path d="M0 85 C40 80 60 70 90 66 S140 50 170 52 S220 30 250 26 S285 14 300 12" fill="none" stroke="#6161ff" stroke-width="2.5"/>
+              </svg>
+            </div>
+            <div class="panel"><h4>משפך לידים</h4>
+              <div class="funnel"><i style="width:100%"></i><i style="width:72%;opacity:.8"></i><i style="width:46%;opacity:.6"></i><i style="width:28%;opacity:.45"></i></div>
+            </div>
+          </div>
+          <div class="panel"><h4>לידים אחרונים</h4>
+            <ul class="mini-list">
+              <li><span>מפעלי גליל בע״מ</span><span class="pill p-new">חדש</span></li>
+              <li><span>בנייה ירוקה</span><span class="pill p-sent">נשלח</span></li>
+              <li><span>לוגיסטיקה צפון</span><span class="pill p-replied">השיב</span></li>
+              <li><span>INV-1004</span><span class="pill p-paid">שולם</span></li>
+              <li><span>כתובת שגויה</span><span class="pill p-invalid">לא תקין</span></li>
+            </ul>
+          </div>
+        </div>
+        <span class="ai-fab">✦ עוזר AI</span>
+      </div>
+      <ul class="features">
+        <li class="reveal"><span class="ic purple"><svg><use href="#i-chart"/></svg></span>דשבורד עם הכנסות ומשפך לידים</li>
+        <li class="reveal"><span class="ic blue"><svg><use href="#i-users"/></svg></span>לקוחות, לידים, הזמנות, מוצרים ומשימות</li>
+        <li class="reveal"><span class="ic green"><svg><use href="#i-swap"/></svg></span>הפיכת ליד ללקוח בלחיצה</li>
+        <li class="reveal"><span class="ic orange"><svg><use href="#i-cart"/></svg></span>הזמנה עם כמה מוצרים</li>
+        <li class="reveal"><span class="ic blue"><svg><use href="#i-doc"/></svg></span>הפקת חשבונית מתוך הזמנה</li>
+        <li class="reveal"><span class="ic purple"><svg><use href="#i-spark"/></svg></span>עוזר AI צף בכל מסך</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6. ARCHITECTURE -->
+<section class="light alt" id="architecture" aria-labelledby="arch-title">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">ארכיטקטורה</span>
+      <h2 id="arch-title">n8n במרכז, והכל מתחבר אליו</h2>
+      <p>שרת אחד שמנהל את כל החיבורים.</p>
+    </div>
+    <div class="arch">
+      <figure class="hub reveal" style="margin:0" aria-label="n8n במרכז, מחובר ל-Airtable, OpenAI, Qdrant, Supabase, Telegram, Gmail, Google Drive, Gotenberg ומערכת הניהול">
+        <svg class="lines" viewBox="0 0 100 100" aria-hidden="true" id="hub-lines"></svg>
+        <div class="node core" style="left:50%;top:50%" dir="ltr">n8n<small>AWS · Docker</small></div>
+        <div class="node hub-node">Airtable<small>6 טבלאות</small></div>
+        <div class="node hub-node">OpenAI</div>
+        <div class="node hub-node">Qdrant<small>מאגר ידע</small></div>
+        <div class="node hub-node">Supabase<small>זיכרון שיחה</small></div>
+        <div class="node hub-node">Telegram<small>2 בוטים</small></div>
+        <div class="node hub-node">Gmail</div>
+        <div class="node hub-node">Google Drive</div>
+        <div class="node hub-node">Gotenberg<small>PDF</small></div>
+        <div class="node hub-node">מערכת הניהול</div>
+      </figure>
+      <div class="secure reveal">
+        <span class="glow g1" style="width:220px;height:220px;top:-80px;right:-60px"></span>
+        <span class="ic"><svg><use href="#i-lock"/></svg></span>
+        <p>האפליקציה לא מחזיקה אף מפתח. כל קריאה וכתיבה עוברת דרך n8n, וה-webhook מוגן במפתח גישה.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. CONTACT -->
+<section class="light" id="contact" aria-labelledby="contact-title">
+  <div class="wrap contact-grid">
+    <div class="pitch reveal">
+      <span class="eyebrow">צור קשר</span>
+      <h2 id="contact-title">רוצים מערכת כזו לעסק שלכם?</h2>
+      <p>השאירו פרטים ונחזור אליכם.</p>
+      <ul class="checks">
+        <li><span class="ic green"><svg><use href="#i-check"/></svg></span>הדגמה חיה של 20 דקות</li>
+        <li><span class="ic green"><svg><use href="#i-check"/></svg></span>התאמה לעסק שלכם</li>
+        <li><span class="ic green"><svg><use href="#i-check"/></svg></span>בלי התחייבות</li>
+      </ul>
+    </div>
+    <div class="card form-card reveal" id="form-card">
+      <form id="lead-form" novalidate>
+        <div class="row2">
+          <div class="field">
+            <label for="f-name">שם מלא <span class="req" aria-hidden="true">*</span></label>
+            <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="e-name">
+            <div class="err" id="e-name" aria-live="polite"></div>
+          </div>
+          <div class="field">
+            <label for="f-email">אימייל <span class="req" aria-hidden="true">*</span></label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="e-email">
+            <div class="err" id="e-email" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="f-company">חברה</label>
+            <input id="f-company" name="company" type="text" autocomplete="organization">
+          </div>
+          <div class="field">
+            <label for="f-phone">טלפון</label>
+            <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="05X-XXXXXXX" aria-describedby="h-phone e-phone">
+            <div class="hint" id="h-phone">לדוגמה 050-1234567</div>
+            <div class="err" id="e-phone" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-message">מה תרצו לשפר בעסק?</label>
+          <textarea id="f-message" name="message"></textarea>
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="f-website">אתר</label>
+          <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="consent">
+            <input id="f-consent" name="consent" type="checkbox" required aria-describedby="e-consent">
+            <label for="f-consent">אני מאשר/ת שיחזרו אליי בנוגע לפנייה <span class="req" aria-hidden="true">*</span></label>
+          </div>
+          <div class="err" id="e-consent" aria-live="polite"></div>
+        </div>
+        <button class="btn btn-primary submit" type="submit"><span class="spinner" aria-hidden="true"></span><span class="label">שליחה</span></button>
+        <div class="form-msg" id="form-msg" role="alert"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- 8. CTA -->
+<section class="dark cta" aria-labelledby="cta-title">
+  <span class="glow g1"></span><span class="glow g2"></span><span class="glow g4"></span>
+  <div class="wrap reveal">
+    <h2 id="cta-title">רוצים לראות את זה <span class="grad">עובד?</span></h2>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="https://tzahisegev-sys.github.io/ai-erp/dashboard/Dashboard.html?demo=1">לצפייה בהדגמה</a>
+      <a class="btn btn-ghost" href="#contact">השאירו פרטים</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="#top"><span><b dir="ltr">ERP&amp;AI</b><small>מערכות ERP מותאמות אישית בשילוב סוכני AI</small></span></a>
+    <nav aria-label="קישורים">
+      <a href="https://tzahisegev-sys.github.io/ai-erp/dashboard/Dashboard.html">למערכת</a>
+      <a href="https://github.com/tzahisegev-sys/ai-erp">GitHub</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // sticky header
+  var header = document.getElementById('top-header');
+  function onScroll(){ header.classList.toggle('solid', window.scrollY > 40); }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // mobile menu
+  var menuBtn = document.querySelector('.menu-btn'), links = document.getElementById('nav-links');
+  menuBtn.addEventListener('click', function(){
+    var open = links.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open);
+    if (open) header.classList.add('solid'); else onScroll();
+  });
+  links.addEventListener('click', function(e){ if (e.target.tagName === 'A'){ links.classList.remove('open'); menuBtn.setAttribute('aria-expanded', false); onScroll(); } });
+
+  // reveal on scroll
+  var els = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, {threshold:.12, rootMargin:'0px 0px -40px 0px'});
+    els.forEach(function(el){ io.observe(el); });
+  } else els.forEach(function(el){ el.classList.add('in'); });
+
+  // hub diagram: place nodes on a circle and draw spokes
+  var nodes = document.querySelectorAll('.hub-node'), svg = document.getElementById('hub-lines'), n = nodes.length, lines = '';
+  nodes.forEach(function(node, i){
+    var a = -Math.PI/2 + i * 2*Math.PI/n, x = 50 + 39*Math.cos(a), y = 50 + 39*Math.sin(a);
+    node.style.left = x + '%'; node.style.top = y + '%';
+    lines += '<line x1="50" y1="50" x2="'+x.toFixed(2)+'" y2="'+y.toFixed(2)+'" stroke="#6161ff" stroke-opacity=".35" stroke-width=".4" stroke-dasharray="1.2 1.2"/>';
+  });
+  svg.innerHTML = '<circle cx="50" cy="50" r="39" fill="none" stroke="#d9dbef" stroke-width=".3"/>' + lines;
+
+  // lead form
+  var ENDPOINT = 'https://n8n.16-16-176-66.sslip.io/webhook/lead';
+  var form = document.getElementById('lead-form'), msg = document.getElementById('form-msg'), btn = form.querySelector('.submit');
+  var F = {name:document.getElementById('f-name'),email:document.getElementById('f-email'),company:document.getElementById('f-company'),phone:document.getElementById('f-phone'),message:document.getElementById('f-message'),website:document.getElementById('f-website'),consent:document.getElementById('f-consent')};
+  var FAIL = 'משהו השתבש. אפשר לנסות שוב או לכתוב ל-tzahisegev@gmail.com';
+
+  function setErr(input, id, text){
+    document.getElementById(id).textContent = text || '';
+    input.setAttribute('aria-invalid', text ? 'true' : 'false');
+    return !text;
+  }
+  function validate(){
+    var ok = true, first = null;
+    var name = F.name.value.trim(), email = F.email.value.trim(), phone = F.phone.value.trim();
+    function check(input, id, text){ if (!setErr(input, id, text)){ ok = false; first = first || input; } }
+    check(F.name, 'e-name', name.length < 2 ? 'נא למלא שם מלא' : '');
+    check(F.email, 'e-email', !email ? 'נא למלא אימייל' : (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? 'כתובת האימייל לא תקינה' : ''));
+    var digits = phone.replace(/[\s\-()]/g, '').replace(/^\+972/, '0');
+    check(F.phone, 'e-phone', phone && !/^0\d{8,9}$/.test(digits) ? 'מספר טלפון לא תקין (לדוגמה 050-1234567)' : '');
+    check(F.consent, 'e-consent', !F.consent.checked ? 'נא לאשר שנחזור אליך' : '');
+    if (first) first.focus();
+    return ok;
+  }
+  ['name','email','phone'].forEach(function(f){
+    F[f].addEventListener('blur', function(){ if (F[f].getAttribute('aria-invalid') === 'true') validate(); });
+  });
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    msg.textContent = '';
+    if (!validate()) return;
+    btn.disabled = true; btn.querySelector('.label').textContent = 'שולח…';
+    var body = {
+      name: F.name.value.trim(), email: F.email.value.trim(),
+      company: F.company.value.trim(), phone: F.phone.value.trim(),
+      message: F.message.value.trim(), website: F.website.value, source: 'landing'
+    };
+    fetch(ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) })
+      .then(function(res){
+        return res.json().catch(function(){ return {}; }).then(function(data){ return {status: res.status, data: data}; });
+      })
+      .then(function(r){
+        if (r.status === 200 && r.data.ok !== false){
+          document.getElementById('form-card').innerHTML =
+            '<div class="success" role="status"><span class="ic green"><svg><use href="#i-check"/></svg></span><p>תודה! קיבלנו את הפרטים ונחזור אליך בהקדם.</p></div>';
+          return;
+        }
+        msg.textContent = (r.status === 400 && r.data.error) ? r.data.error : FAIL;
+        reset();
+      })
+      .catch(function(){ msg.textContent = FAIL; reset(); });
+  });
+  function reset(){ btn.disabled = false; btn.querySelector('.label').textContent = 'שליחה'; }
+})();
+</script>
+</body>
+</html>
