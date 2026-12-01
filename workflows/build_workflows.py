@@ -206,17 +206,18 @@ def agent(wf, name, text, system, pos=None):
 # =====================================================================
 w = WF("ERPwf01Invoices1", "WF1 - אימות מסמכי מס והכנסה לתור הפקה",
        "## WF1 · אימות מסמכי מס\nכל דקה בודק חשבוניות חדשות ב-Airtable (לפי שדה Created).\n"
-       "תקינה (Amount>0 ויש CustomerId) → מחשב מע\"מ 18% ו-Total, Status=Queued (נכנסת לתור של WF8).\n"
+       "תקינה (Amount>0 ויש CustomerId) → מחשב מע\"מ 18% ו-Total (בקבלה: בלי מע\"מ), Status=Queued (נכנסת לתור של WF8).\n"
        "לא תקינה → Status=Invalid.\n\n**צריך:** credential של Airtable.")
 w.add("Airtable Trigger", "n8n-nodes-base.airtableTrigger", 1,
-      airtable_trigger(T_INV, "Amount,CustomerId,Status,InvoiceNumber"), cred="airtable")
+      airtable_trigger(T_INV, "Amount,CustomerId,Status,InvoiceNumber,DocType"), cred="airtable")
 w.add("Valid?", "n8n-nodes-base.if", 2.2, if_params([
     cond("={{ $json.fields.Amount }}", "number", "gt", 0),
     cond("={{ $json.fields.CustomerId }}", "string", "notEmpty")]))
 w.add("Calculate VAT", "n8n-nodes-base.set", 3.4, set_fields([
     ("id", "={{ $json.id }}", "string"),
-    ("VatAmount", "={{ Math.round($json.fields.Amount * 0.18 * 100) / 100 }}", "number"),
-    ("Total", "={{ Math.round($json.fields.Amount * 1.18 * 100) / 100 }}", "number"),
+    # a receipt records a payment that already includes VAT -> no VAT of its own
+    ("VatAmount", "={{ $json.fields.DocType === 'Receipt' ? 0 : Math.round($json.fields.Amount * 0.18 * 100) / 100 }}", "number"),
+    ("Total", "={{ $json.fields.DocType === 'Receipt' ? $json.fields.Amount : Math.round($json.fields.Amount * 1.18 * 100) / 100 }}", "number"),
     ("Status", "Queued", "string")]))
 w.add("Queue Invoice", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_INV, {"id": "={{ $json.id }}", "VatAmount": "={{ $json.VatAmount }}",
@@ -405,7 +406,10 @@ w.add("Every Minute", "n8n-nodes-base.scheduleTrigger", 1.2,
 w.add("Get Queued Invoice", "n8n-nodes-base.airtable", 2.1, airtable_search(
     T_INV, "{Status} = 'Queued'", limit=1, sort=("Created", "asc")), cred="airtable")
 w.add("Invoices Up To This One", "n8n-nodes-base.airtable", 2.1, airtable_search(
-    T_INV, "=AND({Status} != 'Invalid', DATETIME_DIFF({Created}, DATETIME_PARSE('{{ $json.Created }}'), 'seconds') <= 0)",
+    # running number per document type (INV / INR / RCP each count separately)
+    T_INV, "=AND({Status} != 'Invalid', "
+           "{{ $json.DocType === 'Receipt' ? \"{DocType} = 'Receipt'\" : $json.DocType === 'TaxInvoiceReceipt' ? \"{DocType} = 'TaxInvoiceReceipt'\" : \"OR({DocType} = '', {DocType} = 'TaxInvoice')\" }}, "
+           "DATETIME_DIFF({Created}, DATETIME_PARSE('{{ $json.Created }}'), 'seconds') <= 0)",
     fields=["InvoiceNumber"]), cred="airtable")
 w.add("Running Number", "n8n-nodes-base.summarize", 1.1, {
     "fieldsToSummarize": {"values": [{"aggregation": "count", "field": "id"}]}, "options": {}})
@@ -442,10 +446,20 @@ w.add("Save Link", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_INV, {"id": "={{ $('Get Queued Invoice').first().json.id }}",
             "InvoiceNumber": "={{ $('בניית HTML').first().json.invoiceNumber }}",
             "PdfUrl": "=https://drive.google.com/file/d/{{ $json.id }}/view",
-            "Status": "Issued"},
+            # an invoice-receipt is paid on issue; a tax invoice waits for payment
+            "Status": "={{ $('בניית HTML').first().json.docType === 'TaxInvoiceReceipt' ? 'Paid' : 'Issued' }}"},
     {"InvoiceNumber": "string", "PdfUrl": "string", "Status": "string"}), cred="airtable")
+w.add("Receipt for Invoice?", "n8n-nodes-base.if", 2.2, if_params([
+    cond("={{ $('Get Queued Invoice').first().json.DocType }}", "string", "equals", "Receipt"),
+    cond("={{ $('Get Queued Invoice').first().json.RelatedInvoice }}", "string", "notEmpty")]))
+w.add("Find Related Invoice", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_INV, "={InvoiceNumber} = '{{ String($('Get Queued Invoice').first().json.RelatedInvoice).replace(/'/g, '') }}'",
+    limit=1), cred="airtable")
+w.add("Mark Invoice Paid", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_INV, {"id": "={{ $json.id }}", "Status": "Paid"}, {"Status": "string"}), cred="airtable")
 w.chain("Every Minute", "Get Queued Invoice", "Invoices Up To This One", "Running Number", "Find Customer",
-        "בניית HTML", "Encode", "HTML File", "HTML to PDF", "Upload to Drive", "Save Link")
+        "בניית HTML", "Encode", "HTML File", "HTML to PDF", "Upload to Drive", "Save Link",
+        "Receipt for Invoice?", "Find Related Invoice", "Mark Invoice Paid")
 w.save("WF8_invoice_document_to_drive.json")
 
 # =====================================================================
@@ -460,7 +474,8 @@ w.add("Telegram Trigger", "n8n-nodes-base.telegramTrigger", 1.2,
 w.add("Owner?", "n8n-nodes-base.if", 2.2, if_params([
     cond("={{ String($json.message.chat.id) }}", "string", "equals", OWNER_CHAT_ID)]))
 w.add("Get Invoices", "n8n-nodes-base.airtable", 2.1, airtable_search(
-    T_INV, "", limit=100, fields=["InvoiceNumber", "Total", "Status"]), cred="airtable",
+    # receipts record payments of existing invoices - counting them too would double the revenue
+    T_INV, "{DocType} != 'Receipt'", limit=100, fields=["InvoiceNumber", "Total", "Status"]), cred="airtable",
     alwaysOutputData=True)
 w.add("Totals by Status", "n8n-nodes-base.summarize", 1.1, {
     "fieldsToSummarize": {"values": [{"aggregation": "sum", "field": "Total"},

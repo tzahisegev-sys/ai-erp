@@ -3,7 +3,7 @@
   "name": "WF2 - קליטת לידים וסינון כפילויות",
   "nodes": [
     {
-      "id": "22d63bd4-1a1c-4b37-aa0a-0f781f2649ba",
+      "id": "93daec18-5125-45e8-8b90-634cca98196d",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "f34cab3c-c14b-45ca-8f30-de43c1539d48",
+      "id": "789b10a5-98e4-430a-bd51-b717ea05c479",
       "name": "Airtable Trigger",
       "type": "n8n-nodes-base.airtableTrigger",
       "typeVersion": 1,
@@ -59,7 +59,7 @@
       }
     },
     {
-      "id": "a6508502-6d8c-4791-87af-488834071406",
+      "id": "f85054be-4e3f-45ca-a0da-044573a8ccbb",
       "name": "Lead Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -71,13 +71,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "b4353504-a37e-4771-b9f4-7c9022afa5e4",
+              "id": "ef368d32-bddf-4155-a6b7-3e9d8dbb86cc",
               "name": "id",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "f1f41865-0446-4cd0-9c8f-0f29031be6b5",
+              "id": "8f012291-468a-41a1-9f19-d51835c38fd0",
               "name": "Email",
               "value": "={{ ($json.fields.Email || '').trim().toLowerCase() }}",
               "type": "string"
@@ -88,7 +88,7 @@
       }
     },
     {
-      "id": "90cde781-eee0-43bb-9c31-bfb6f2de6f4a",
+      "id": "3df83da8-9c82-4ffe-9843-b08e6123cb2a",
       "name": "Find Same Email",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -126,7 +126,7 @@
       }
     },
     {
-      "id": "03915be3-d61e-4b19-ab3c-2ec039c86844",
+      "id": "e5775536-8a11-41b6-b601-851eaad6e048",
       "name": "Tag New Lead",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -138,13 +138,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "fb3d02bb-7ddd-49c7-ae4c-89f979ebf0c5",
+              "id": "ad196da6-4815-4393-8b86-2f693fc194ac",
               "name": "newLeadId",
               "value": "={{ $('Lead Fields').item.json.id }}",
               "type": "string"
             },
             {
-              "id": "b0ba8dd0-da9f-4601-ab0c-adba0a625ed0",
+              "id": "2a7260e5-b022-46c1-9a8d-3b37913e2490",
               "name": "matchId",
               "value": "={{ $json.id }}",
               "type": "string"
@@ -155,7 +155,7 @@
       }
     },
     {
-      "id": "d7c92137-7179-461e-bca6-8971ab1a485a",
+      "id": "67af048d-3370-4cec-b883-f63abc75a8f2",
       "name": "Count Duplicates",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -177,7 +177,7 @@
       }
     },
     {
-      "id": "f9038407-92de-4299-94b7-3f5ba48d137c",
+      "id": "b0050a47-1523-4aac-829e-e9c899fc29bc",
       "name": "Mark Duplicate",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,

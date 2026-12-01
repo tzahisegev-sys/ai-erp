@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>חשבונית מס INV-1001</title>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>חשבונית מס / קבלה INR-1001</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 @page { size: A4; margin: 0; }
@@ -50,6 +50,12 @@ table.items { width: 100%; border-collapse: separate; border-spacing: 0; margin-
 .totals .sub td { color: var(--ink-2); }
 .totals .grand td { border-top: 2px solid var(--ink); padding-top: 3mm; font-size: 13pt; font-weight: 800; }
 .totals .grand td:last-child { color: var(--accent-ink); }
+.pay { margin-top: 7mm; }
+.pay h3 { font-size: 9.5pt; margin: 0 0 2mm; }
+.pay table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 9.5pt; background: var(--soft); border-radius: 3mm; }
+.pay th { text-align: right; font-weight: 500; color: var(--muted); font-size: 8.5pt; padding: 3mm 4mm 1mm; }
+.pay td { padding: 1mm 4mm 3mm; font-weight: 500; }
+.pay .n { text-align: left; }
 .sign { margin-top: 14mm; }
 .sign div { border-top: 1px solid var(--ink-2); width: 55mm; padding-top: 1.5mm; font-size: 8.5pt; color: var(--muted); text-align: center; }
 .foot { position: absolute; bottom: 12mm; left: 16mm; right: 16mm; border-top: 1px solid var(--line); padding-top: 3.5mm; display: flex; justify-content: space-between; font-size: 8.5pt; color: var(--muted); }
@@ -66,8 +72,8 @@ table.items { width: 100%; border-collapse: separate; border-spacing: 0; margin-
     </div>
   </div>
   <div class="doc">
-    <div class="type">חשבונית מס</div>
-    <div class="num">מס' <span class="ltr">INV-1001</span></div>
+    <div class="type">חשבונית מס / קבלה</div>
+    <div class="num">מס' <span class="ltr">INR-1001</span></div>
     <div class="copy">מקור</div>
   </div>
 </header>
@@ -75,24 +81,22 @@ table.items { width: 100%; border-collapse: separate; border-spacing: 0; margin-
   <div class="box customer"><div class="label">לכבוד</div><div class="name">סבוקלם</div><div class="row">לידי: מיכל שגב</div><div class="row"><span class="ltr">michal@example.com</span></div><div class="row">מס' לקוח: <span class="ltr">CUST-0002</span></div></div>
   <div class="box"><dl class="meta">
     <dt>תאריך הפקה</dt><dd class="ltr">01/12/2026</dd>
-    <dt>מספר מסמך</dt><dd class="ltr">INV-1001</dd>
+    <dt>מספר מסמך</dt><dd class="ltr">INR-1001</dd>
     <dt>מטבע</dt><dd>₪ (ש"ח)</dd>
     <dt>שיעור מע"מ</dt><dd>18%</dd>
   </dl></div>
 </section>
 <table class="items">
   <thead><tr><th>#</th><th>תיאור</th><th class="n">כמות</th><th class="n">מחיר ליחידה</th><th class="n">סה"כ</th></tr></thead>
-  <tbody><tr><td class="idx">1</td><td class="desc">אספקת ציוד מגן ובטיחות<small>לפי הזמנת הלקוח</small></td>
-    <td class="n">1</td><td class="n">₪1,000.00</td><td class="n">₪1,000.00</td></tr></tbody>
+  <tbody><tr><td class="idx">1</td><td class="desc">מסכת חצי פנים דגם 5000<small>מק"ט 5200</small></td><td class="n">10</td><td class="n">₪93.22</td><td class="n">₪932.20</td></tr><tr><td class="idx">2</td><td class="desc">משקפי מגן שקופים נגד אדים<small>מק"ט GLS-C</small></td><td class="n">20</td><td class="n">₪27.12</td><td class="n">₪542.40</td></tr><tr><td class="idx">3</td><td class="desc">אפוד זוהר צהוב<small>מק"ט VST-Y</small></td><td class="n">25</td><td class="n">₪16.10</td><td class="n">₪402.50</td></tr></tbody>
 </table>
 <section class="bottom">
   <div class="notes"><h3>הערות</h3><p>תודה שבחרתם בציוד מגן לכל.</p><p>לשאלות על החשבונית: <span class="ltr">052-3238844</span></p></div>
   <table class="totals">
-    <tr class="sub"><td>סכום לפני מע"מ</td><td>₪1,000.00</td></tr>
-    <tr class="sub"><td>מע"מ 18%</td><td>₪180.00</td></tr>
-    <tr class="grand"><td>סה"כ לתשלום</td><td>₪1,180.00</td></tr>
+    <tr class="sub"><td>סכום לפני מע"מ</td><td>₪1,877.10</td></tr><tr class="sub"><td>מע"מ 18%</td><td>₪337.88</td></tr><tr class="grand"><td>סה"כ שולם</td><td>₪2,214.98</td></tr>
   </table>
 </section>
+<section class="pay"><h3>פרטי התשלום</h3><table><tr><th>אמצעי תשלום</th><th>אסמכתא</th><th>תאריך</th><th class="n">סכום</th></tr><tr><td>העברה בנקאית</td><td class="ltr" style="text-align:right">8812345</td><td class="ltr" style="text-align:right">01/12/2026</td><td class="n">₪2,214.98</td></tr></table></section>
 <div class="sign"><div>חתימה</div></div>
 <footer class="foot"><span>מסמך ממוחשב · הופק אוטומטית במערכת ERP</span><span>עמוד 1 מתוך 1</span></footer>
 </div></body></html>

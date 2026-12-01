@@ -159,6 +159,22 @@
   .field input[readonly] { background: var(--page); color: var(--ink-2); }
   .field input.bad, .field select.bad { border-color: var(--critical); }
   .field .fhint { font-size: 12px; color: var(--muted); }
+  dialog.wide { width: min(780px, 96vw); }
+  .items-ed { border: 1px solid var(--axis); border-radius: 10px; padding: 6px 8px 8px; background: #fff; }
+  .items-ed.bad { border-color: var(--critical); }
+  .items-ed table { width: 100%; border-collapse: collapse; }
+  .items-ed th { font-size: 11.5px; padding: 4px 4px 6px; border-bottom: 1px solid var(--grid); }
+  .items-ed td { padding: 4px; border-bottom: none; vertical-align: middle; }
+  .items-ed td input { width: 100%; padding: 7px 8px; border: 1px solid var(--axis); border-radius: 8px; font: inherit; background: #fff; }
+  .items-ed td input.bad { border-color: var(--critical); }
+  .items-ed .c-qty { width: 70px; } .items-ed .c-price { width: 104px; } .items-ed .c-line { width: 92px; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .items-ed .c-x { width: 30px; text-align: center; }
+  .items-ed .x { border: none; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+  .items-ed .x:hover { background: #fdecec; color: var(--critical); }
+  .items-ed .foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .items-ed .sum { margin-inline-start: auto; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .items-ed .sum b { color: var(--ink); }
+  .items-ed.ro td { padding: 6px 4px; border-bottom: 1px solid var(--grid); }
   .form-note { grid-column: 1 / -1; background: #f2f7fd; border: 1px solid #d6e6fa; color: #1c4a80; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; }
   .form-error { grid-column: 1 / -1; color: var(--critical); font-size: 13px; }
   #settings .dlg-body { grid-template-columns: 1fr; }
@@ -218,6 +234,7 @@
     <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/></symbol>
     <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
@@ -237,7 +254,9 @@
       <a href="#customers" data-view="customers"><svg class="i"><use href="#i-users"/></svg>לקוחות<span class="count" data-count="customers"></span></a>
       <a href="#leads" data-view="leads"><svg class="i"><use href="#i-lead"/></svg>לידים<span class="count" data-count="leads"></span></a>
       <a href="#orders" data-view="orders"><svg class="i"><use href="#i-cart"/></svg>הזמנות<span class="count" data-count="orders"></span></a>
-      <a href="#invoices" data-view="invoices"><svg class="i"><use href="#i-doc"/></svg>חשבוניות<span class="count" data-count="invoices"></span></a>
+      <a href="#invoices" data-view="invoices"><svg class="i"><use href="#i-doc"/></svg>חשבוניות מס<span class="count" data-count="invoices"></span></a>
+      <a href="#invoiceReceipts" data-view="invoiceReceipts"><svg class="i"><use href="#i-doc"/></svg>חשבוניות מס/קבלה<span class="count" data-count="invoiceReceipts"></span></a>
+      <a href="#receipts" data-view="receipts"><svg class="i"><use href="#i-receipt"/></svg>קבלות<span class="count" data-count="receipts"></span></a>
       <a href="#products" data-view="products"><svg class="i"><use href="#i-box"/></svg>מוצרים<span class="count" data-count="products"></span></a>
       <a href="#tasks" data-view="tasks"><svg class="i"><use href="#i-check"/></svg>משימות<span class="count" data-count="tasks"></span></a>
       <div class="nav-label">עוזר</div>
@@ -385,7 +404,8 @@
   const nf = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 });
   const nf2 = new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 });
   const ils = v => '₪' + nf.format(Math.round(+v || 0));
-  const ils2 = v => (v === '' || v == null || isNaN(+v)) ? '—' : '₪' + nf2.format(+v);
+  const nfMoney = new Intl.NumberFormat('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ils2 = v => (v === '' || v == null || isNaN(+v)) ? '—' : '₪' + nfMoney.format(+v);
   const ilsCompact = v => v >= 1e6 ? '₪' + (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
                        : v >= 1e4 ? '₪' + Math.round(v / 1e3) + 'K' : ils(v);
   const fmtDate = d => { d = new Date(d); return isNaN(d) ? '—' : d.toLocaleDateString('en-GB'); };   // dd/mm/yyyy
@@ -410,7 +430,47 @@
   const isDone = t => DONE.has(String(t.Status || '').trim().toLowerCase());
 
   // ---------------- table configuration ----------------
-  const price = p => +(p['Sale price'] || p['Regular price'] || 0);
+  const price = p => +(p['Sale price'] || p['Regular price'] || 0);   // catalog price, includes VAT
+  const VAT = 0.18;
+  const isFem = c => !!c.fem || c.single.endsWith('ה');   // Hebrew gender for "חדש/חדשה"
+  const r2 = v => Math.round((+v || 0) * 100) / 100;
+  const docType = r => r.DocType || 'TaxInvoice';
+  const isType = t => r => docType(r) === t;
+  const PAY = { Cash: 'מזומן', Transfer: 'העברה בנקאית', Credit: 'כרטיס אשראי', Cheque: "צ'ק", Bit: 'ביט' };
+  const payOptions = Object.entries(PAY).map(([v, he]) => ({ v, he }));
+  const payLabel = v => esc(PAY[v] || v || '—');
+  const todayIso = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const docLink = label => v => safeUrl(v)
+    ? `<a href="${esc(safeUrl(v))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${label}</a>` : '<span class="hint">—</span>';
+  const parseItems = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const itemsSummary = r => {
+    const it = parseItems(r.Items);
+    if (!it.length) return esc(r.ProductName || r.SKU || '—');
+    return esc(it[0].name || it[0].sku) + (it.length > 1 ? ` <span class="hint">ועוד ${it.length - 1}</span>` : '');
+  };
+  // shared column / form pieces for the three tax-document screens (all live in the Invoices table)
+  const DOC_COLS = {
+    number: { f: 'InvoiceNumber', l: 'מספר', cls: 'mono', fmt: v => esc(v || '—') },
+    customer: { f: 'CustomerId', l: 'לקוח', fmt: (v, r, all) => customerLabel(v, all) },
+    lines: { f: 'Items', l: 'שורות', nosort: true, cls: 'clip', fmt: (v, r) => itemsSummary(r) },
+    amount: { f: 'Amount', l: 'לפני מע"מ', num: true, fmt: v => ils2(v) },
+    vat: { f: 'VatAmount', l: 'מע"מ', num: true, fmt: v => ils2(v) },
+    total: { f: 'Total', l: 'סה"כ', num: true, fmt: v => ils2(v) },
+    status: { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Invoices', v) },
+    pay: { f: 'PaymentMethod', l: 'אמצעי תשלום', fmt: v => payLabel(v) },
+    date: { f: 'created', l: 'תאריך', fmt: fmtDate },
+  };
+  const DOC_EDIT = [
+    { f: 'InvoiceNumber', l: 'מספר מסמך', readonly: true, editOnly: true },
+    { f: 'Total', l: 'סה"כ', readonly: true, editOnly: true, fmt: v => ils2(v) },
+    { f: 'PdfUrl', l: 'קישור למסמך', readonly: true, editOnly: true, full: true, ltr: true },
+  ];
+  const PAY_FIELDS = [
+    { f: 'PaymentMethod', l: 'אמצעי תשלום', type: 'select', options: payOptions, req: true, createOnly: true, fmt: v => PAY[v] || v || '—' },
+    { f: 'PaymentRef', l: 'אסמכתא (מס\' צ\'ק / העברה / 4 ספרות)', createOnly: true, ltr: true },
+    { f: 'PaymentDate', l: 'תאריך התשלום', type: 'date', def: todayIso, createOnly: true, fmt: v => v ? fmtDate(v) : '—' },
+  ];
+  const netItems = items => items.reduce((s, it) => s + (+it.qty || 0) * (+it.price || 0), 0);
   const VIEWS = {
     customers: {
       table: 'Customers', title: 'לקוחות', single: 'לקוח', idField: 'CustomerId', prefix: 'CUST-',
@@ -428,7 +488,7 @@
       needs: ['Invoices'],
       enrich(rows, all) {
         const inv = all.Invoices || [];
-        rows.forEach(r => r._invoiced = inv.filter(i => i.CustomerId === r.CustomerId && (i.Status === 'Issued' || i.Status === 'Paid'))
+        rows.forEach(r => r._invoiced = inv.filter(i => i.CustomerId === r.CustomerId && docType(i) !== 'Receipt' && (i.Status === 'Issued' || i.Status === 'Paid'))
                                          .reduce((s, i) => s + (+i.Total || 0), 0));
       },
       form: [
@@ -466,12 +526,12 @@
     },
     orders: {
       table: 'Orders', title: 'הזמנות', single: 'הזמנה', idField: 'OrderId', prefix: 'ORD-',
-      sub: 'המחיר נלקח מקטלוג המוצרים ברגע יצירת ההזמנה',
+      sub: 'אפשר כמה מוצרים בהזמנה · המחירים מהקטלוג, כולל מע"מ',
       cols: [
         { f: 'OrderId', l: 'מספר', cls: 'mono' },
         { f: 'CustomerId', l: 'לקוח', fmt: (v, r, all) => customerLabel(v, all) },
-        { f: 'ProductName', l: 'מוצר', cls: 'clip', fmt: (v, r) => esc(v || r.SKU || '—') },
-        { f: 'Quantity', l: 'כמות', num: true },
+        { f: 'ProductName', l: 'מוצרים', cls: 'clip', fmt: (v, r) => itemsSummary(r) },
+        { f: 'Quantity', l: 'יח\'', num: true },
         { f: 'Total', l: 'סה"כ', num: true, fmt: v => ils2(v) },
         { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Orders', v) },
         { f: 'created', l: 'תאריך', fmt: fmtDate },
@@ -482,41 +542,76 @@
       form: [
         { f: 'OrderId', l: 'מספר הזמנה', auto: true },
         { f: 'CustomerId', l: 'לקוח', type: 'customer', req: true },
-        { f: 'SKU', l: 'מוצר (מק"ט)', type: 'product', req: true, full: true },
-        { f: 'ProductName', l: 'שם מוצר', readonly: true, send: true, full: true },
-        { f: 'Quantity', l: 'כמות', type: 'number', req: true, def: 1, min: 1 },
-        { f: 'UnitPrice', l: 'מחיר ליחידה (₪)', type: 'number', step: '0.01', req: true },
-        { f: 'Total', l: 'סה"כ (₪)', type: 'number', readonly: true, send: true },
+        { f: 'Items', l: 'מוצרים', type: 'items', priceMode: 'gross', req: true, full: true },
         { f: 'Status', l: 'סטטוס', type: 'select', options: statusOptions('Orders'), def: 'New' },
         { f: 'Notes', l: 'הערות', type: 'textarea', full: true },
       ],
+      derive(p, items) {   // keep the summary columns in sync with the lines
+        p.Total = r2(netItems(items));
+        p.Quantity = items.reduce((s, it) => s + (+it.qty || 0), 0);
+        p.SKU = items.map(it => it.sku).filter(Boolean).join(', ');
+        p.ProductName = items.length > 1 ? `${items[0].name} ועוד ${items.length - 1}` : items[0].name;
+        p.UnitPrice = items.length === 1 ? +items[0].price : null;
+      },
     },
     invoices: {
-      table: 'Invoices', title: 'חשבוניות', single: 'חשבונית',
-      sub: 'WF1 מאמת ומחשב מע"מ 18%, WF8 מפיק מספר רץ ומסמך ב-Google Drive',
-      cols: [
-        { f: 'InvoiceNumber', l: 'מספר', cls: 'mono', fmt: v => esc(v || '—') },
-        { f: 'CustomerId', l: 'לקוח', fmt: (v, r, all) => customerLabel(v, all) },
-        { f: 'Amount', l: 'לפני מע"מ', num: true, fmt: v => ils2(v) },
-        { f: 'VatAmount', l: 'מע"מ', num: true, fmt: v => ils2(v) },
-        { f: 'Total', l: 'סה"כ', num: true, fmt: v => ils2(v) },
-        { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Invoices', v) },
-        { f: 'created', l: 'תאריך', fmt: fmtDate },
-        { f: 'PdfUrl', l: 'מסמך', nosort: true, fmt: v => safeUrl(v) ? `<a href="${esc(safeUrl(v))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">פתח ב-Drive ↗</a>` : '<span class="hint">—</span>' },
-      ],
-      search: ['InvoiceNumber', 'CustomerId'],
+      table: 'Invoices', title: 'חשבוניות מס', single: 'חשבונית מס', fem: true, rowFilter: isType('TaxInvoice'), fixed: { DocType: 'TaxInvoice' },
+      sub: 'WF1 מחשב מע"מ 18%, WF8 מפיק מספר רץ (INV) ומסמך PDF ב-Google Drive',
+      cols: [DOC_COLS.number, DOC_COLS.customer, DOC_COLS.lines, DOC_COLS.amount, DOC_COLS.vat, DOC_COLS.total, DOC_COLS.status, DOC_COLS.date,
+             { f: 'PdfUrl', l: 'מסמך', nosort: true, fmt: docLink('הצגת חשבונית') }],
+      search: ['InvoiceNumber', 'CustomerId', 'Items'],
       filter: { f: 'Status', all: 'כל הסטטוסים', options: statusOptions('Invoices') },
-      needs: ['Customers'],
+      needs: ['Customers', 'Products'],
       form: [
         { f: 'CustomerId', l: 'לקוח', type: 'customer', req: true, createOnly: true },
-        { f: 'Amount', l: 'סכום לפני מע"מ (₪)', type: 'number', step: '0.01', req: true, min: 0.01, createOnly: true },
-        { f: 'InvoiceNumber', l: 'מספר חשבונית', readonly: true, editOnly: true },
-        { f: 'Total', l: 'סה"כ כולל מע"מ', readonly: true, editOnly: true, fmt: v => ils2(v) },
+        { f: 'Items', l: 'שורות החשבונית', type: 'items', priceMode: 'net', req: true, full: true, createOnly: true },
+        ...DOC_EDIT.slice(0, 2),
         { f: 'Status', l: 'סטטוס', type: 'select', options: statusOptions('Invoices'), editOnly: true },
-        { f: 'PdfUrl', l: 'קישור למסמך', readonly: true, editOnly: true, full: true, ltr: true },
+        DOC_EDIT[2],
       ],
-      createNote: 'מזינים רק לקוח וסכום. n8n ישלים את השאר: WF1 יחשב מע"מ 18% ויעביר לתור, ו-WF8 יפיק מספר רץ ומסמך ב-Drive. זה לוקח כ-1–2 דקות.',
-      editNote: 'סכומים ומספר החשבונית נקבעים ב-n8n ולא נערכים כאן. אחרי שהלקוח שילם, משנים את הסטטוס ל"שולמה".',
+      derive(p, items) { p.Amount = r2(netItems(items)); },
+      createNote: 'בוחרים לקוח ומוסיפים שורות. המחירים לפני מע"מ: מוצר מהקטלוג מומר אוטומטית מהמחיר הכולל. WF1 יחשב מע"מ, ו-WF8 יפיק מספר רץ ו-PDF תוך 1–2 דקות.',
+      editNote: 'מסמך מס שהופק לא נערך. אחרי שהלקוח שילם, מפיקים לו קבלה (במסך קבלות) – החשבונית תסומן "שולמה" אוטומטית.',
+    },
+    invoiceReceipts: {
+      table: 'Invoices', title: 'חשבוניות מס/קבלה', single: 'חשבונית מס/קבלה', rowFilter: isType('TaxInvoiceReceipt'), fixed: { DocType: 'TaxInvoiceReceipt' },
+      sub: 'חשבונית ותשלום במסמך אחד, כשהלקוח משלם במקום · מספור רץ נפרד (INR)',
+      cols: [DOC_COLS.number, DOC_COLS.customer, DOC_COLS.lines, DOC_COLS.amount, DOC_COLS.vat, DOC_COLS.total, DOC_COLS.pay, DOC_COLS.date,
+             { f: 'PdfUrl', l: 'מסמך', nosort: true, fmt: docLink('הצגת חשבונית') }],
+      search: ['InvoiceNumber', 'CustomerId', 'Items', 'PaymentRef'],
+      filter: { f: 'PaymentMethod', all: 'כל אמצעי התשלום', options: payOptions },
+      needs: ['Customers', 'Products'],
+      form: [
+        { f: 'CustomerId', l: 'לקוח', type: 'customer', req: true, createOnly: true },
+        { f: 'Items', l: 'שורות החשבונית', type: 'items', priceMode: 'net', req: true, full: true, createOnly: true },
+        ...PAY_FIELDS,
+        ...DOC_EDIT,
+      ],
+      derive(p, items) { p.Amount = r2(netItems(items)); },
+      createNote: 'המחירים לפני מע"מ. WF1 יחשב מע"מ, ו-WF8 יפיק מסמך PDF ממוספר (INR) שמסומן כשולם.',
+      editNote: 'מסמך מס שהופק לא נערך.',
+    },
+    receipts: {
+      table: 'Invoices', title: 'קבלות', single: 'קבלה', rowFilter: isType('Receipt'), fixed: { DocType: 'Receipt' },
+      sub: 'אישור על תשלום של חשבונית מס · מספור רץ נפרד (RCP) · החשבונית המקורית מסומנת "שולמה"',
+      cols: [DOC_COLS.number, DOC_COLS.customer,
+             { f: 'RelatedInvoice', l: 'עבור חשבונית', cls: 'mono', fmt: v => esc(v || '—') },
+             { f: 'Total', l: 'סכום', num: true, fmt: (v, r) => ils2(v || r.Amount) },
+             DOC_COLS.pay,
+             { f: 'PaymentDate', l: 'תאריך תשלום', fmt: (v, r) => fmtDate(v || r.created) },
+             { f: 'PdfUrl', l: 'מסמך', nosort: true, fmt: docLink('הצגת קבלה') }],
+      search: ['InvoiceNumber', 'CustomerId', 'RelatedInvoice', 'PaymentRef'],
+      filter: { f: 'PaymentMethod', all: 'כל אמצעי התשלום', options: payOptions },
+      needs: ['Customers'],
+      form: [
+        { f: 'RelatedInvoice', l: 'עבור חשבונית', type: 'invoice', createOnly: true, ltr: true },
+        { f: 'CustomerId', l: 'לקוח', type: 'customer', req: true, createOnly: true },
+        { f: 'Amount', l: 'סכום שהתקבל (₪)', type: 'number', step: '0.01', req: true, min: 0.01, createOnly: true },
+        ...PAY_FIELDS,
+        ...DOC_EDIT,
+      ],
+      createNote: 'בוחרים חשבונית פתוחה, והלקוח והסכום מתמלאים לבד. WF8 יפיק קבלה ממוספרת (RCP) ויסמן את החשבונית כ"שולמה".',
+      editNote: 'מסמך מס שהופק לא נערך.',
     },
     products: {
       table: 'Products', title: 'מוצרים', single: 'מוצר',
@@ -563,7 +658,6 @@
       ],
     },
   };
-  const VIEW_BY_TABLE = Object.fromEntries(Object.entries(VIEWS).map(([k, v]) => [v.table, k]));
 
   function customerLabel(id, all) {
     if (!id) return '—';
@@ -605,9 +699,13 @@
       await Promise.all(tables.slice(i, i + 3).map(async t => out[t] = await getTable(t, force)));
     return out;
   }
-  function updateCount(table) {
-    const el = document.querySelector(`[data-count="${VIEW_BY_TABLE[table]}"]`);
-    if (el && cache[table]) el.textContent = nf.format(cache[table].rows.length);
+  function updateCount(table) {   // one table can feed several screens (Invoices -> 3 document types)
+    if (!cache[table]) return;
+    for (const [k, v] of Object.entries(VIEWS)) {
+      if (v.table !== table) continue;
+      const el = document.querySelector(`[data-count="${k}"]`);
+      if (el) el.textContent = nf.format(cache[table].rows.filter(v.rowFilter || (() => true)).length);
+    }
   }
   function nextId(rows, field, prefix) {
     const max = rows.reduce((m, r) => { const n = parseInt(String(r[field] || '').replace(prefix, ''), 10); return isNaN(n) ? m : Math.max(m, n); }, 0);
@@ -652,13 +750,30 @@
       }
     }
     let k = 1001; Invoices.forEach(r => { if (r.InvoiceNumber) r.InvoiceNumber = 'INV-' + k++; });
+    // a few invoice-receipts (paid on the spot) and receipts for paid invoices
+    const net = p => r2(price(p) / (1 + VAT));
+    for (let i = 0; i < 4; i++) {
+      const lines = [pick(Products), pick(Products)].map(p => ({ sku: p.SKU, name: p.Name, qty: 2 + Math.floor(rnd() * 10), price: net(p) }));
+      const amount = r2(netItems(lines));
+      Invoices.push({ id: 'ir' + i, DocType: 'TaxInvoiceReceipt', InvoiceNumber: 'INR-' + (1001 + i), CustomerId: pick(Customers).CustomerId,
+        Items: JSON.stringify(lines), Amount: amount, VatAmount: r2(amount * VAT), Total: r2(amount * (1 + VAT)), Status: 'Paid',
+        PaymentMethod: pick(['Credit', 'Cash', 'Bit']), created: iso(i % 2, 2 + i * 5), PdfUrl: 'https://drive.google.com/' });
+    }
+    Invoices.filter(r => r.Status === 'Paid' && docType(r) === 'TaxInvoice').slice(-3).forEach((inv, i) => Invoices.push({
+      id: 'rc' + i, DocType: 'Receipt', InvoiceNumber: 'RCP-' + (1001 + i), RelatedInvoice: inv.InvoiceNumber, CustomerId: inv.CustomerId,
+      Amount: inv.Total, VatAmount: 0, Total: inv.Total, Status: 'Issued', PaymentMethod: pick(['Transfer', 'Cheque']),
+      PaymentRef: String(100000 + Math.floor(rnd() * 899999)), PaymentDate: inv.created.slice(0, 10), created: inv.created, PdfUrl: 'https://drive.google.com/' }));
     const Leads = []; const ls = ['New', 'New', 'Contacted', 'Contacted', 'Contacted', 'Replied', 'Duplicate'];
     const first = ['אורי', 'הילה', 'עומר', 'ליאת', 'גיא', 'מאיה', 'עידו', 'רותם', 'נדב', 'ענבל'];
     for (let i = 0; i < 26; i++) Leads.push({ id: 'l' + i, Name: pick(first) + ' ' + pick(['כהן', 'לוי', 'אזולאי', 'שפירא', 'דהן']),
       Email: `lead${i + 1}@example.org`, Company: pick(cos), Status: pick(ls), created: iso(Math.floor(rnd() * 3), 1 + Math.floor(rnd() * 27)) });
     const Orders = Array.from({ length: 9 }, (_, i) => { const p = pick(Products), q = 1 + Math.floor(rnd() * 12);
-      return { id: 'o' + i, OrderId: 'ORD-' + String(i + 1).padStart(4, '0'), CustomerId: pick(Customers).CustomerId, SKU: p.SKU, ProductName: p.Name,
-               Quantity: q, UnitPrice: p['Sale price'], Total: q * p['Sale price'], Status: pick(['New', 'Processing', 'Shipped', 'Shipped', 'Cancelled']), created: iso(Math.floor(rnd() * 2), 1 + i * 3) }; });
+      const lines = [{ sku: p.SKU, name: p.Name, qty: q, price: price(p) }];
+      if (i % 3 === 0) { const p2 = pick(Products); lines.push({ sku: p2.SKU, name: p2.Name, qty: 1 + Math.floor(rnd() * 5), price: price(p2) }); }
+      return { id: 'o' + i, OrderId: 'ORD-' + String(i + 1).padStart(4, '0'), CustomerId: pick(Customers).CustomerId, Items: JSON.stringify(lines),
+               SKU: lines.map(l => l.sku).join(', '), ProductName: lines.length > 1 ? `${p.Name} ועוד ${lines.length - 1}` : p.Name,
+               Quantity: lines.reduce((s, l) => s + l.qty, 0), Total: r2(netItems(lines)),
+               Status: pick(['New', 'Processing', 'Shipped', 'Shipped', 'Cancelled']), created: iso(Math.floor(rnd() * 2), 1 + i * 3) }; });
     const Tasks = [
       ['לחזור ללקוח CUST-0002 לגבי החזרה', 'Open'], ['להזמין מלאי כפפות ניטריל', 'In progress'], ['לבדוק חשבונית שלא שולמה', 'Open'],
       ['לעדכן מחירי אטמי אוזניים בקטלוג', 'Done'], ['להריץ WF7 אחרי עדכון מוצרים', 'Open'],
@@ -749,7 +864,7 @@
   let dashData = null;
   function renderDashboard({ Invoices: inv, Leads: leads, Tasks: tasks }) {
     const now = new Date(), prevRef = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const dated = inv.map(r => ({ ...r, d: new Date(r.created) }));
+    const dated = inv.filter(r => docType(r) !== 'Receipt').map(r => ({ ...r, d: new Date(r.created) }));   // receipts = payments, not revenue
     const rev = ref => dated.filter(r => isRevenue(r.Status) && sameMonth(r.d, ref)).reduce((s, r) => s + (+r.Total || 0), 0);
     const revNow = rev(now), revPrev = rev(prevRef);
     $('kRevenue').textContent = ils(revNow);
@@ -761,7 +876,7 @@
       de.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct) + '%';
       $('kRevenueVs').textContent = 'לעומת ' + ils(revPrev) + ' בחודש שעבר';
     }
-    const open = dated.filter(r => r.Status === 'Queued' || r.Status === 'Issued');
+    const open = dated.filter(r => docType(r) === 'TaxInvoice' && (r.Status === 'Queued' || r.Status === 'Issued'));
     $('kOpen').textContent = nf.format(open.length);
     $('kOpenSum').textContent = open.length ? ils(open.reduce((s, r) => s + (+r.Total || 0), 0)) + ' ממתינים לתשלום' : 'אין חשבוניות פתוחות';
     $('kLeads').textContent = nf.format(leads.filter(l => sameMonth(new Date(l.created), now)).length);
@@ -794,7 +909,7 @@
     $('invTable').innerHTML = recent.length ? recent.map(r =>
       `<tr><td class="mono">${esc(r.InvoiceNumber || '—')}</td><td class="mono">${esc(r.CustomerId || '—')}</td><td>${fmtDate(r.d)}</td>
         <td>${statusChip('Invoices', r.Status)}</td><td class="num-col">${ils(r.Total || r.Amount)}</td>
-        <td>${safeUrl(r.PdfUrl) ? `<a href="${esc(safeUrl(r.PdfUrl))}" target="_blank" rel="noopener">פתח ↗</a>` : '<span class="hint">—</span>'}</td></tr>`).join('')
+        <td>${safeUrl(r.PdfUrl) ? `<a href="${esc(safeUrl(r.PdfUrl))}" target="_blank" rel="noopener">הצגת חשבונית</a>` : '<span class="hint">—</span>'}</td></tr>`).join('')
       : '<tr><td colspan="6" class="empty">אין עדיין חשבוניות</td></tr>';
   }
 
@@ -838,7 +953,7 @@
       const html = c.fmt ? c.fmt(v, r, curAll) : (v === undefined || v === '' ? '—' : esc(typeof v === 'number' ? nf2.format(v) : v));
       return `<td class="${c.num ? 'num-col ' : ''}${c.cls || ''}">${html}</td>`;
     }).join('') + '</tr>').join('')
-      : `<tr><td colspan="${cfg.cols.length}" class="empty">${curRows.length ? `אין רשומות שמתאימות ${[st.q ? `לחיפוש "${esc(st.q)}"` : '', st.filter ? 'לסינון שנבחר' : ''].filter(Boolean).join(' ול')}. <button type="button" class="btn sm" data-clear-search>הצג הכל (${nf.format(curRows.length)})</button>` : `אין עדיין ${esc(cfg.title)}. לחץ על "${esc(cfg.single)} חדש${cfg.single.endsWith('ה') ? 'ה' : ''}" כדי להוסיף.`}</td></tr>`;
+      : `<tr><td colspan="${cfg.cols.length}" class="empty">${curRows.length ? `אין רשומות שמתאימות ${[st.q ? `לחיפוש "${esc(st.q)}"` : '', st.filter ? 'לסינון שנבחר' : ''].filter(Boolean).join(' ול')}. <button type="button" class="btn sm" data-clear-search>הצג הכל (${nf.format(curRows.length)})</button>` : `אין עדיין ${esc(cfg.title)}. לחץ על "${esc(cfg.single)} חדש${isFem(cfg) ? 'ה' : ''}" כדי להוסיף.`}</td></tr>`;
     $('dataTable').innerHTML = head + '<tbody>' + body + '</tbody>';
     $('tableFoot').textContent = rows.length === curRows.length ? `${nf.format(rows.length)} רשומות`
       : `מציג ${nf.format(Math.min(rows.length, LIMIT))} מתוך ${nf.format(curRows.length)} רשומות`;
@@ -903,10 +1018,18 @@
   function inputHtml(fd, value, isEdit) {
     const id = 'f_' + fd.f.replace(/\W/g, '_');
     const ro = fd.readonly || fd.auto || (isEdit && fd.createOnly);
-    const v = value ?? (isEdit ? '' : fd.def ?? '');
+    const v = value ?? (isEdit ? '' : typeof fd.def === 'function' ? fd.def() : fd.def ?? '');
     const dir = fd.ltr ? ' dir="ltr"' : '';
     const req = fd.req && !ro ? ' required' : '';
     let ctrl;
+    if (fd.type === 'items') {
+      const net = fd.priceMode === 'net';
+      return `<div class="field full"><label>${esc(fd.l)}${fd.req && !ro ? ' <span class="req">*</span>' : ''}</label>
+        <div class="items-ed${ro ? ' ro' : ''}" data-items="${esc(fd.f)}" data-mode="${net ? 'net' : 'gross'}">
+          <table><thead><tr><th>מוצר / תיאור</th><th class="c-qty">כמות</th><th class="c-price">מחיר ליחידה${net ? ' (לפני מע"מ)' : ''}</th><th class="c-line">סה"כ</th>${ro ? '' : '<th class="c-x"></th>'}</tr></thead><tbody></tbody></table>
+          <div class="foot">${ro ? '' : '<button type="button" class="btn sm" data-add-line>+ הוספת שורה</button>'}<span class="sum"></span></div>
+        </div>${ro ? '' : `<span class="fhint">בחר מוצר מהרשימה (לפי מק"ט או שם) או כתוב תיאור חופשי${net ? '. מחיר קטלוג כולל מע"מ מומר למחיר לפני מע"מ.' : ''}</span>`}</div>`;
+    }
     if (fd.type === 'select' && !ro) {
       ctrl = `<select id="${id}" name="${esc(fd.f)}"${req}>` + (fd.req ? '' : '<option value="">—</option>') +
         fd.options.map(o => `<option value="${esc(o.v)}"${o.v === v ? ' selected' : ''}>${esc(o.he)}</option>`).join('') +
@@ -914,13 +1037,14 @@
     } else if (fd.type === 'textarea') {
       ctrl = `<textarea id="${id}" name="${esc(fd.f)}"${ro ? ' readonly' : ''}${req}>${esc(v)}</textarea>`;
     } else {
-      const list = fd.type === 'customer' ? ' list="dl-customers"' : fd.type === 'product' ? ' list="dl-products"' : '';
-      const type = fd.type === 'number' ? 'number' : fd.type === 'email' ? 'email' : fd.type === 'tel' ? 'tel' : 'text';
+      const list = fd.type === 'customer' ? ' list="dl-customers"' : fd.type === 'product' ? ' list="dl-products"' : fd.type === 'invoice' ? ' list="dl-invoices"' : '';
+      const type = ({ number: 'number', email: 'email', tel: 'tel', date: 'date' })[fd.type] || 'text';
       const shown = ro && fd.fmt ? fd.fmt(v) : v;
       ctrl = `<input id="${id}" name="${esc(fd.f)}" type="${ro && fd.fmt ? 'text' : type}" value="${esc(shown)}"${dir}${list}${ro ? ' readonly' : ''}${req}` +
              `${fd.step ? ` step="${fd.step}"` : ''}${fd.min != null ? ` min="${fd.min}"` : ''} autocomplete="off">`;
     }
-    const hint = fd.type === 'customer' ? '<span class="fhint">בחר מהרשימה או הקלד מזהה CUST-xxxx</span>'
+    const hint = fd.type === 'customer' && !ro ? '<span class="fhint">בחר מהרשימה או הקלד מזהה CUST-xxxx</span>'
+               : fd.type === 'invoice' && !ro ? '<span class="fhint">חשבוניות מס שעדיין לא שולמו</span>'
                : fd.auto ? '<span class="fhint">נקבע אוטומטית</span>' : '';
     return `<div class="field${fd.full ? ' full' : ''}"><label for="${id}">${esc(fd.l)}${req ? ' <span class="req">*</span>' : ''}</label>${ctrl}${hint}</div>`;
   }
@@ -933,33 +1057,91 @@
     const vals = { ...(rec || {}) };
     if (!isEdit && cfg.idField) vals[cfg.idField] = nextId(cache[cfg.table]?.rows || [], cfg.idField, cfg.prefix);
 
-    $('formTitle').textContent = isEdit ? `עריכת ${cfg.single}` + (cfg.idField && rec[cfg.idField] ? ' ' + rec[cfg.idField] : rec.InvoiceNumber ? ' ' + rec.InvoiceNumber : '') : `${cfg.single} ${cfg.single.endsWith('ה') ? 'חדשה' : 'חדש'}`;
+    $('formTitle').textContent = isEdit ? `עריכת ${cfg.single}` + (cfg.idField && rec[cfg.idField] ? ' ' + rec[cfg.idField] : rec.InvoiceNumber ? ' ' + rec.InvoiceNumber : '') : `${cfg.single} ${isFem(cfg) ? 'חדשה' : 'חדש'}`;
     $('formSub').textContent = isEdit && rec.created ? 'נוצר ב-' + fmtDate(rec.created) : 'השדות המסומנים ב-* הם חובה';
     const note = isEdit ? cfg.editNote : cfg.createNote;
     let html = (note ? `<div class="form-note">${esc(note)}</div>` : '') + fields.map(fd => inputHtml(fd, vals[fd.f], isEdit)).join('');
     html += '<datalist id="dl-customers">' + (extra.Customers || []).map(c => `<option value="${esc(c.CustomerId)}">${esc([c.Company, c.Name].filter(Boolean).join(' · '))}</option>`).join('') + '</datalist>';
     html += '<datalist id="dl-products">' + (extra.Products || []).map(p => `<option value="${esc(p.SKU)}">${esc(p.Name)} · ${ils2(price(p))}</option>`).join('') + '</datalist>';
+    const openInv = (cache.Invoices?.rows || []).filter(r => docType(r) === 'TaxInvoice' && r.Status === 'Issued' && r.InvoiceNumber);
+    html += '<datalist id="dl-invoices">' + openInv.map(r => `<option value="${esc(r.InvoiceNumber)}">${esc(r.CustomerId || '')} · ${ils2(r.Total)}</option>`).join('') + '</datalist>';
     html += '<div class="form-error" id="formErr"></div>';
     $('formBody').innerHTML = html;
     $('formSave').disabled = false; $('formSave').textContent = isEdit ? 'שמירת שינויים' : 'יצירה';
-    if (view === 'orders') wireOrderForm(extra.Products || []);
+    $('formBody').querySelectorAll('[data-items]').forEach(box =>
+      wireItems(box, parseItems(vals[box.dataset.items]), extra.Products || [], isEdit && fields.find(f => f.f === box.dataset.items)?.createOnly));
+    if (view === 'receipts' && !isEdit) wireReceiptForm(openInv);
     $('formConvert').hidden = !(view === 'leads' && isEdit && canConvert(rec));
+    $('formDlg').classList.toggle('wide', fields.some(f => f.type === 'items'));
     $('formDlg').showModal();
     const first = $('formBody').querySelector('input:not([readonly]), select, textarea:not([readonly])');
     if (first) first.focus();
   }
 
-  function wireOrderForm(products) {
+  // ---------------- line-item editor (orders: catalog price incl. VAT; tax documents: price before VAT) ----------------
+  function wireItems(box, items, products, readonly) {
+    const net = box.dataset.mode === 'net';
+    const tbody = box.querySelector('tbody'), sum = box.querySelector('.sum');
+    const bySku = new Map(products.map(p => [String(p.SKU).toLowerCase(), p]));
+    const byName = new Map(products.map(p => [String(p.Name).toLowerCase(), p]));
+    const unit = p => net ? r2(price(p) / (1 + VAT)) : price(p);
+    const total = () => {
+      const t = r2([...tbody.rows].reduce((s, tr) => s + (+tr.dataset.line || 0), 0));
+      sum.innerHTML = net ? `לפני מע"מ <b>${ils2(t)}</b> · מע"מ ${ils2(r2(t * VAT))} · סה"כ <b>${ils2(r2(t * (1 + VAT)))}</b>` : `סה"כ <b>${ils2(t)}</b>`;
+    };
+    const lineOf = tr => { const q = +tr.querySelector('.q').value || 0, pr = +tr.querySelector('.p').value || 0; tr.dataset.line = q * pr; tr.querySelector('.c-line').textContent = ils2(r2(q * pr)); };
+    if (readonly) {
+      tbody.innerHTML = items.map(it => `<tr data-line="${(+it.qty || 0) * (+it.price || 0)}"><td>${esc(it.name || it.sku)}${it.sku && it.name ? ` <span class="hint mono">${esc(it.sku)}</span>` : ''}</td>
+        <td class="c-qty">${nf2.format(+it.qty || 0)}</td><td class="c-price">${ils2(it.price)}</td><td class="c-line">${ils2(r2((+it.qty || 0) * (+it.price || 0)))}</td></tr>`).join('')
+        || '<tr><td colspan="4" class="hint">אין פירוט שורות במסמך הזה</td></tr>';
+      return total();
+    }
+    const addRow = (it = {}) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><input class="d" list="dl-products" autocomplete="off" placeholder="מק&quot;ט, שם מוצר או תיאור"></td>
+        <td class="c-qty"><input class="q" type="number" min="0" step="any"></td>
+        <td class="c-price"><input class="p" type="number" min="0" step="0.01"></td>
+        <td class="c-line"></td><td class="c-x"><button type="button" class="x" title="הסרת שורה" aria-label="הסרת שורה">×</button></td>`;
+      const d = tr.querySelector('.d');
+      d.value = it.name || it.sku || ''; d.dataset.sku = it.sku || ''; d.dataset.name = it.name || '';
+      tr.querySelector('.q').value = it.qty ?? 1; tr.querySelector('.p').value = it.price ?? '';
+      d.addEventListener('change', () => {
+        const key = d.value.trim().toLowerCase(), p = bySku.get(key) || byName.get(key);
+        if (p) { d.value = p.Name; d.dataset.sku = p.SKU; d.dataset.name = p.Name; tr.querySelector('.p').value = unit(p); }
+        else if (d.value.trim() !== d.dataset.name) { d.dataset.sku = ''; d.dataset.name = ''; }
+        lineOf(tr); total();
+      });
+      tr.querySelectorAll('.q, .p').forEach(inp => inp.addEventListener('input', () => { lineOf(tr); total(); }));
+      tr.querySelector('.x').addEventListener('click', () => { tr.remove(); if (!tbody.rows.length) addRow(); total(); });
+      tbody.appendChild(tr); lineOf(tr); return tr;
+    };
+    (items.length ? items : [{}]).forEach(addRow);
+    box.querySelector('[data-add-line]').addEventListener('click', () => { addRow().querySelector('.d').focus(); total(); });
+    total();
+  }
+  function readItems(box) {
+    const items = []; let bad = null;
+    for (const tr of box.querySelectorAll('tbody tr')) {
+      const d = tr.querySelector('.d'), q = tr.querySelector('.q'), p = tr.querySelector('.p');
+      [d, q, p].forEach(x => x.classList.remove('bad'));
+      const name = d.value.trim();
+      if (!name && !p.value) continue;                           // empty row - ignore
+      if (!name) { d.classList.add('bad'); bad = bad || d; }
+      if (!(+q.value > 0)) { q.classList.add('bad'); bad = bad || q; }
+      if (p.value === '' || +p.value < 0) { p.classList.add('bad'); bad = bad || p; }
+      items.push({ ...(d.dataset.sku ? { sku: d.dataset.sku } : {}), name, qty: +q.value, price: r2(p.value) });
+    }
+    return { items, bad };
+  }
+  function wireReceiptForm(openInv) {
     const g = n => $('formBody').querySelector(`[name="${n}"]`);
-    const recalc = () => { const t = (+g('Quantity').value || 0) * (+g('UnitPrice').value || 0); g('Total').value = t ? Math.round(t * 100) / 100 : ''; };
-    g('SKU').addEventListener('change', () => {
-      const p = products.find(x => String(x.SKU) === g('SKU').value.trim());
-      g('ProductName').value = p ? p.Name : '';
-      if (p) g('UnitPrice').value = price(p);
-      recalc();
+    g('RelatedInvoice').addEventListener('change', () => {
+      const inv = openInv.find(r => r.InvoiceNumber === g('RelatedInvoice').value.trim().toUpperCase());
+      if (!inv) return;
+      g('RelatedInvoice').value = inv.InvoiceNumber;
+      if (inv.CustomerId) g('CustomerId').value = inv.CustomerId;
+      if (inv.Total) g('Amount').value = inv.Total;
     });
-    g('Quantity').addEventListener('input', recalc); g('UnitPrice').addEventListener('input', recalc);
-    recalc();
   }
 
   $('formCancel').onclick = () => $('formDlg').close();
@@ -1009,8 +1191,17 @@
     const err = $('formErr'); err.textContent = '';
     const payload = isEdit ? { id: rec.id } : {};
     let bad = null;
+    let items = null;
     for (const fd of cfg.form) {
       if (isEdit ? fd.createOnly : fd.editOnly) continue;
+      if (fd.type === 'items') {
+        const box = $('formBody').querySelector(`[data-items="${fd.f}"]`);
+        const r = readItems(box);
+        box.classList.toggle('bad', !!r.bad || (fd.req && !r.items.length));
+        if (r.bad || (fd.req && !r.items.length)) { bad = bad || r.bad || box.querySelector('input'); continue; }
+        items = r.items; payload[fd.f] = JSON.stringify(items);
+        continue;
+      }
       const el = $('formBody').querySelector(`[name="${fd.f}"]`); if (!el) continue;
       el.classList.remove('bad');
       if ((fd.readonly && !fd.send) || (fd.auto && isEdit)) continue;
@@ -1029,6 +1220,8 @@
     }
     if (bad) { err.textContent = 'יש לתקן את השדות המסומנים באדום.'; bad.focus(); return; }
     if (view === 'leads' && !isEdit) payload.Status = 'New';
+    if (items && cfg.derive) cfg.derive(payload, items);
+    if (!isEdit && cfg.fixed) Object.assign(payload, cfg.fixed);
     if (isEdit && Object.keys(payload).length === 1) { $('formDlg').close(); return; }
 
     $('formSave').disabled = true; $('formSave').textContent = 'שומר…';
@@ -1036,8 +1229,8 @@
       await saveRecord(cfg.table, payload);
       $('formDlg').close();
       toast(isEdit ? 'השינויים נשמרו ב-Airtable'
-        : view === 'invoices' ? 'החשבונית נשלחה. WF1 יחשב מע"מ ו-WF8 יפיק מסמך בדקות הקרובות.'
-        : `${cfg.single} ${cfg.single.endsWith('ה') ? 'נוצרה' : 'נוצר'} ב-Airtable`);
+        : cfg.table === 'Invoices' ? `${cfg.single} נשלחה להפקה. WF8 יפיק מספר ו-PDF בדקות הקרובות.`
+        : `${cfg.single} ${isFem(cfg) ? 'נוצרה' : 'נוצר'} ב-Airtable`);
       await showView(view, true);
     } catch (ex) {
       $('formSave').disabled = false; $('formSave').textContent = isEdit ? 'שמירת שינויים' : 'יצירה';
@@ -1111,7 +1304,7 @@
     $('refreshBtn').hidden = view === 'chat';
     $('updated').hidden = view === 'chat';
     $('demoBadge').hidden = !demo;
-    if (cfg) $('newBtnLabel').textContent = `${cfg.single} ${cfg.single.endsWith('ה') ? 'חדשה' : 'חדש'}`;
+    if (cfg) $('newBtnLabel').textContent = `${cfg.single} ${isFem(cfg) ? 'חדשה' : 'חדש'}`;
     document.title = (cfg ? cfg.title : TITLES[view][0]) + ' · ציוד מגן לכל';
 
     if (view === 'chat') { renderChat(); $('chatText').focus(); return; }
@@ -1130,7 +1323,7 @@
     try {
       const all = await getMany([cfg.table, ...(cfg.needs || [])], force);
       if (curView !== view) return;
-      curAll = all; curRows = all[cfg.table].map(r => ({ ...r }));
+      curAll = all; curRows = all[cfg.table].filter(cfg.rowFilter || (() => true)).map(r => ({ ...r }));
       if (cfg.enrich) cfg.enrich(curRows, all);
       setupFilter(view); renderTable(view); stamp();
       $('tableHint').textContent = 'לחיצה על שורה פותחת עריכה';

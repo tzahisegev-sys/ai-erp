@@ -22,7 +22,7 @@ with open(os.path.join(HERE, "..", "dashboard", "logo.png"), "rb") as f:
     LOGO_URI = "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
 TEMPLATE = """<!DOCTYPE html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>חשבונית מס %%NUMBER%%</title>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>%%TITLE%% %%NUMBER%%</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 @page { size: A4; margin: 0; }
@@ -73,6 +73,12 @@ table.items { width: 100%; border-collapse: separate; border-spacing: 0; margin-
 .totals .sub td { color: var(--ink-2); }
 .totals .grand td { border-top: 2px solid var(--ink); padding-top: 3mm; font-size: 13pt; font-weight: 800; }
 .totals .grand td:last-child { color: var(--accent-ink); }
+.pay { margin-top: 7mm; }
+.pay h3 { font-size: 9.5pt; margin: 0 0 2mm; }
+.pay table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 9.5pt; background: var(--soft); border-radius: 3mm; }
+.pay th { text-align: right; font-weight: 500; color: var(--muted); font-size: 8.5pt; padding: 3mm 4mm 1mm; }
+.pay td { padding: 1mm 4mm 3mm; font-weight: 500; }
+.pay .n { text-align: left; }
 .sign { margin-top: 14mm; }
 .sign div { border-top: 1px solid var(--ink-2); width: 55mm; padding-top: 1.5mm; font-size: 8.5pt; color: var(--muted); text-align: center; }
 .foot { position: absolute; bottom: 12mm; left: 16mm; right: 16mm; border-top: 1px solid var(--line); padding-top: 3.5mm; display: flex; justify-content: space-between; font-size: 8.5pt; color: var(--muted); }
@@ -89,7 +95,7 @@ table.items { width: 100%; border-collapse: separate; border-spacing: 0; margin-
     </div>
   </div>
   <div class="doc">
-    <div class="type">חשבונית מס</div>
+    <div class="type">%%TITLE%%</div>
     <div class="num">מס' <span class="ltr">%%NUMBER%%</span></div>
     <div class="copy">מקור</div>
   </div>
@@ -105,17 +111,15 @@ table.items { width: 100%; border-collapse: separate; border-spacing: 0; margin-
 </section>
 <table class="items">
   <thead><tr><th>#</th><th>תיאור</th><th class="n">כמות</th><th class="n">מחיר ליחידה</th><th class="n">סה"כ</th></tr></thead>
-  <tbody><tr><td class="idx">1</td><td class="desc">אספקת ציוד מגן ובטיחות<small>לפי הזמנת הלקוח</small></td>
-    <td class="n">1</td><td class="n">%%AMOUNT%%</td><td class="n">%%AMOUNT%%</td></tr></tbody>
+  <tbody>%%ITEMS%%</tbody>
 </table>
 <section class="bottom">
   <div class="notes"><h3>הערות</h3><p>תודה שבחרתם ב__NAME__.</p><p>לשאלות על החשבונית: <span class="ltr">__PHONE__</span></p></div>
   <table class="totals">
-    <tr class="sub"><td>סכום לפני מע"מ</td><td>%%AMOUNT%%</td></tr>
-    <tr class="sub"><td>מע"מ %%VAT_RATE%%</td><td>%%VAT%%</td></tr>
-    <tr class="grand"><td>סה"כ לתשלום</td><td>%%TOTAL%%</td></tr>
+    %%TOTALS%%
   </table>
 </section>
+%%PAYMENT%%
 <div class="sign"><div>חתימה</div></div>
 <footer class="foot"><span>מסמך ממוחשב · הופק אוטומטית במערכת ERP</span><span>עמוד 1 מתוך 1</span></footer>
 </div></body></html>"""
@@ -129,10 +133,19 @@ for _k, _v in [("__LOGO__", LOGO_URI), ("__NAME__", COMPANY["name"]), ("__TAGLIN
 # Why Code: the template needs ~8 computed values and HTML-escaping of customer text; one node replaces 4+ Set nodes.
 JS = "const T = " + json.dumps(TEMPLATE, ensure_ascii=False) + ";\n" + r"""
 const inv = $('Get Queued Invoice').first().json;
-const num = 'INV-' + (1000 + Number($('Running Number').first().json.count_id));
+const type = inv.DocType || 'TaxInvoice';
+const DOC = {
+  TaxInvoice:        { title: 'חשבונית מס',        prefix: 'INV' },
+  TaxInvoiceReceipt: { title: 'חשבונית מס / קבלה', prefix: 'INR' },
+  Receipt:           { title: 'קבלה',              prefix: 'RCP' },
+}[type] || { title: 'חשבונית מס', prefix: 'INV' };
+const num = DOC.prefix + '-' + (1000 + Number($('Running Number').first().json.count_id));
 const c = $('Find Customer').first().json || {};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const money = v => '₪' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qtyFmt = v => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+// customer block
 const rows = [
   c.Name && c.Company ? 'לידי: ' + esc(c.Name) : '',
   c.Email ? '<span class="ltr">' + esc(c.Email) + '</span>' : '',
@@ -141,23 +154,59 @@ const rows = [
   "מס' לקוח: <span class=\"ltr\">" + esc(inv.CustomerId) + '</span>',
 ].filter(Boolean).map(r => '<div class="row">' + r + '</div>').join('');
 const customer = '<div class="name">' + esc(c.Company || c.Name || inv.CustomerId) + '</div>' + rows;
+
+// line items: Items JSON [{sku,name,qty,price}] (price before VAT); fallback = one line from Amount
+let items = [];
+try { items = JSON.parse(inv.Items || '[]'); } catch (e) { items = []; }
+if (!Array.isArray(items) || !items.length) {
+  items = type === 'Receipt'
+    ? [{ name: inv.RelatedInvoice ? 'תשלום עבור חשבונית ' + inv.RelatedInvoice : 'תשלום', qty: 1, price: inv.Amount }]
+    : [{ name: 'אספקת ציוד מגן ובטיחות', note: 'לפי הזמנת הלקוח', qty: 1, price: inv.Amount }];
+}
+const itemsHtml = items.map((it, i) => {
+  const line = Number(it.qty || 0) * Number(it.price || 0);
+  return '<tr><td class="idx">' + (i + 1) + '</td><td class="desc">' + esc(it.name || it.sku || '') +
+    (it.sku && it.name ? '<small>מק"ט ' + esc(it.sku) + '</small>' : it.note ? '<small>' + esc(it.note) + '</small>' : '') +
+    '</td><td class="n">' + qtyFmt(it.qty) + '</td><td class="n">' + money(it.price) + '</td><td class="n">' + money(line) + '</td></tr>';
+}).join('');
+
+// totals
 const vatRate = Number(inv.Amount) ? Math.round(Number(inv.VatAmount) / Number(inv.Amount) * 100) + '%' : '18%';
+const totals = type === 'Receipt'
+  ? '<tr class="grand"><td>סה"כ התקבל</td><td>' + money(inv.Total || inv.Amount) + '</td></tr>'
+  : '<tr class="sub"><td>סכום לפני מע"מ</td><td>' + money(inv.Amount) + '</td></tr>' +
+    '<tr class="sub"><td>מע"מ ' + vatRate + '</td><td>' + money(inv.VatAmount) + '</td></tr>' +
+    '<tr class="grand"><td>' + (type === 'TaxInvoice' ? 'סה"כ לתשלום' : 'סה"כ שולם') + '</td><td>' + money(inv.Total) + '</td></tr>';
+
+// payment block (receipt / invoice-receipt)
+const METHOD = { Cash: 'מזומן', Transfer: 'העברה בנקאית', Credit: 'כרטיס אשראי', Cheque: "צ'ק", Bit: 'ביט' };
+const today = DateTime.now().setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy');
+const payDate = inv.PaymentDate ? DateTime.fromISO(String(inv.PaymentDate)).toFormat('dd/MM/yyyy') : today;
+const payment = type === 'TaxInvoice' ? '' :
+  '<section class="pay"><h3>פרטי התשלום</h3><table><tr><th>אמצעי תשלום</th><th>אסמכתא</th><th>תאריך</th><th class="n">סכום</th></tr>' +
+  '<tr><td>' + esc(METHOD[inv.PaymentMethod] || inv.PaymentMethod || '—') + '</td><td class="ltr" style="text-align:right">' + esc(inv.PaymentRef || '—') +
+  '</td><td class="ltr" style="text-align:right">' + payDate + '</td><td class="n">' + money(inv.Total || inv.Amount) + '</td></tr></table></section>';
+
 const fill = {
-  NUMBER: num,
-  DATE: DateTime.now().setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy'),
-  CUSTOMER: customer,
-  AMOUNT: money(inv.Amount), VAT: money(inv.VatAmount), TOTAL: money(inv.Total), VAT_RATE: vatRate,
+  TITLE: DOC.title, NUMBER: num, DATE: today,
+  CUSTOMER: customer, ITEMS: itemsHtml, TOTALS: totals, PAYMENT: payment, VAT_RATE: type === 'Receipt' ? '—' : vatRate,
 };
 const html = T.replace(/%%(\w+)%%/g, (_, k) => fill[k] ?? '');
-return [{ json: { invoiceNumber: num, html } }];
+return [{ json: { invoiceNumber: num, docType: type, html } }];
 """
 
 SAMPLE = {
-    "NUMBER": "INV-1001", "DATE": "01/12/2026", "AMOUNT": "₪1,000.00", "VAT": "₪180.00",
-    "TOTAL": "₪1,180.00", "VAT_RATE": "18%",
+    "TITLE": "חשבונית מס / קבלה", "NUMBER": "INR-1001", "DATE": "01/12/2026", "VAT_RATE": "18%",
     "CUSTOMER": '<div class="name">סבוקלם</div><div class="row">לידי: מיכל שגב</div>'
                 '<div class="row"><span class="ltr">michal@example.com</span></div>'
                 "<div class=\"row\">מס' לקוח: <span class=\"ltr\">CUST-0002</span></div>",
+    "ITEMS": '<tr><td class="idx">1</td><td class="desc">מסכת חצי פנים דגם 5000<small>מק"ט 5200</small></td><td class="n">10</td><td class="n">₪93.22</td><td class="n">₪932.20</td></tr>'
+             '<tr><td class="idx">2</td><td class="desc">משקפי מגן שקופים נגד אדים<small>מק"ט GLS-C</small></td><td class="n">20</td><td class="n">₪27.12</td><td class="n">₪542.40</td></tr>'
+             '<tr><td class="idx">3</td><td class="desc">אפוד זוהר צהוב<small>מק"ט VST-Y</small></td><td class="n">25</td><td class="n">₪16.10</td><td class="n">₪402.50</td></tr>',
+    "TOTALS": '<tr class="sub"><td>סכום לפני מע"מ</td><td>₪1,877.10</td></tr><tr class="sub"><td>מע"מ 18%</td><td>₪337.88</td></tr>'
+              '<tr class="grand"><td>סה"כ שולם</td><td>₪2,214.98</td></tr>',
+    "PAYMENT": '<section class="pay"><h3>פרטי התשלום</h3><table><tr><th>אמצעי תשלום</th><th>אסמכתא</th><th>תאריך</th><th class="n">סכום</th></tr>'
+               '<tr><td>העברה בנקאית</td><td class="ltr" style="text-align:right">8812345</td><td class="ltr" style="text-align:right">01/12/2026</td><td class="n">₪2,214.98</td></tr></table></section>',
 }
 
 
