@@ -241,6 +241,9 @@
   .form-error { grid-column: 1 / -1; color: var(--critical); font-size: 13px; }
   #settings .dlg-body { grid-template-columns: 1fr; }
   #urlInput { direction: ltr; text-align: left; }
+  #settings .ferr { color: var(--critical); font-size: 12.5px; }
+  #settings .ferr:empty { display: none; }
+  #settings details.adv summary { cursor: pointer; font-size: 12.5px; color: var(--ink-2); }
   /* masked without type=password, so browsers don't treat the app as a login form and autofill the search box */
   input.masked { -webkit-text-security: disc; text-security: disc; }
 
@@ -323,6 +326,8 @@
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
   </defs>
 </svg>
@@ -346,7 +351,7 @@
     </nav>
     <div class="foot">
       <span id="demoBadge" class="demo-badge" hidden>מצב הדגמה · נתוני דוגמה</span>
-      <button class="btn ghost" id="settingsBtn"><svg class="i"><use href="#i-gear"/></svg>הגדרות חיבור</button>
+      <button class="btn ghost" id="settingsBtn"><svg class="i"><use id="authIcon" href="#i-lock"/></svg><span id="authLabel">כניסה למערכת</span></button>
     </div>
   </aside>
 
@@ -450,20 +455,25 @@
   </form>
 </dialog>
 
-<!-- settings -->
+<!-- login -->
 <dialog id="settings">
-  <div class="dlg-head"><h3>חיבור ל-n8n</h3>
-    <p>הדבק את כתובת ה-Production של ה-Webhook מ-WF13 (מסתיימת ב-<code>/webhook/erp</code>). הכתובת והמפתח נשמרים רק בדפדפן הזה ולא בקובץ, כדי שלא תדלוף אם הקובץ יעלה ל-GitHub. כל קריאה וכתיבה עוברות דרך n8n, ומפתח ה-Airtable לא נמצא באפליקציה.</p></div>
+  <form id="loginForm" novalidate>
+  <div class="dlg-head"><h3>כניסה למערכת</h3>
+    <p>הקלד את הסיסמה פעם אחת. היא נשמרת רק בדפדפן הזה, וכל קריאה וכתיבה עוברות דרך n8n.</p></div>
   <div class="dlg-body">
-    <div class="field"><label for="urlInput">כתובת ה-Webhook</label><input id="urlInput" type="url" name="erp-webhook-url" placeholder="https://.../webhook/erp" autocomplete="off" data-lpignore="true" data-1p-ignore></div>
-    <div class="field"><label for="keyInput">מפתח גישה (X-ERP-Key)</label><input id="keyInput" type="text" class="masked" name="erp-app-key" placeholder="המפתח שהוגדר ב-n8n" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore dir="ltr">
-      <span class="fhint">אותו ערך שהוגדר ב-credential של Header Auth ב-n8n. נשמר רק בדפדפן הזה.</span></div>
+    <div class="field"><label for="keyInput">סיסמה</label><input id="keyInput" type="text" class="masked" name="erp-app-key" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore dir="ltr">
+      <span class="ferr" id="loginErr" role="alert"></span></div>
+    <details class="adv"><summary>הגדרות מתקדמות</summary>
+      <div class="field" style="margin-top:10px"><label for="urlInput">כתובת ה-Webhook (WF13)</label><input id="urlInput" type="url" name="erp-webhook-url" autocomplete="off" data-lpignore="true" data-1p-ignore>
+        <span class="fhint">צריך לשנות רק בהתקנה על שרת אחר.</span></div>
+    </details>
   </div>
   <div class="dlg-actions">
-    <button class="btn primary" id="saveUrl">שמור וטען</button>
-    <button class="btn" id="demoBtn">הצג נתוני דוגמה</button>
-    <button class="btn" id="closeSettings">סגור</button>
+    <button class="btn primary" id="saveUrl" type="submit">כניסה</button>
+    <button class="btn" id="demoBtn" type="button">הצג נתוני דוגמה</button>
+    <button class="btn" id="closeSettings" type="button">סגור</button>
   </div>
+  </form>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -772,14 +782,17 @@
   // ---------------- data layer ----------------
   const cache = {};                                 // table -> { rows, at }
   const TTL = 60_000;
-  const webhook = () => localStorage.getItem(LS_KEY);
+  const DEFAULT_WEBHOOK = 'https://n8n.16-16-176-66.sslip.io/webhook/erp';
+  const webhook = () => localStorage.getItem(LS_KEY) || DEFAULT_WEBHOOK;
+  const appKey = () => localStorage.getItem(KEY_KEY);
+  const hasAccess = () => demo || !!appKey();
 
   async function call(body) {
     const headers = { 'Content-Type': 'application/json' };
-    const key = localStorage.getItem(KEY_KEY);
+    const key = appKey();
     if (key) headers['X-ERP-Key'] = key;
     const r = await fetch(webhook(), { method: 'POST', headers, body: JSON.stringify(body) });
-    if (r.status === 401 || r.status === 403) throw new Error('מפתח הגישה חסר או שגוי – עדכן אותו בהגדרות החיבור');
+    if (r.status === 401 || r.status === 403) { const e = new Error('הסיסמה שגויה'); e.auth = true; throw e; }
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok || (j && j.ok === false)) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
     return j || {};
@@ -896,12 +909,13 @@
   const stamp = () => $('updated').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 
   function needsConnection() {
-    if (demo || webhook()) return false;
-    showError('האפליקציה עדיין לא מחוברת. לחץ <b>הגדרות חיבור</b> והדבק את כתובת ה-Webhook של WF13, או הצג נתוני דוגמה.');
+    if (hasAccess()) return false;
+    showError('צריך להיכנס למערכת. לחץ <b>כניסה למערכת</b> והקלד את הסיסמה, או הצג נתוני דוגמה.');
     openSettings(); return true;
   }
   function loadError(e) {
     $('updated').textContent = 'שגיאה';
+    if (e.auth) { localStorage.removeItem(KEY_KEY); updateAuthBtn(); showError('הסיסמה השמורה כבר לא תקפה. היכנס שוב.'); openSettings(); return; }
     showError('לא הצלחתי לטעון נתונים מ-n8n (' + esc(e.message) + '). בדוק ש-WF13 פורסם (Published) ושהכתובת בהגדרות נכונה.');
   }
 
@@ -1434,7 +1448,7 @@
   let chatBusy = false;
   async function sendChat(text) {
     text = text.trim(); if (!text || chatBusy) return;
-    if (!demo && !webhook()) { needsConnection(); return; }
+    if (!hasAccess()) { needsConnection(); return; }
     chatBusy = true; $('chatSend').disabled = true;
     chatHistory.push({ role: 'user', text }); renderChat();
     $('chatText').value = ''; autoGrow();
@@ -1492,7 +1506,9 @@
     if (cfg) $('newBtnLabel').textContent = `${cfg.single} ${isFem(cfg) ? 'חדשה' : 'חדש'}`;
     document.title = (cfg ? cfg.title : TITLES[view][0]) + ' · ציוד מגן לכל';
 
+    updateAuthBtn();
     if (needsConnection()) return;
+    clearError();
     $('updated').textContent = 'טוען…';
 
     if (view === 'dashboard') {
@@ -1519,27 +1535,53 @@
   $('newBtn').onclick = () => openForm(curView, null);
   $('refreshBtn').onclick = () => showView(curView, true);
 
-  // ---------------- settings ----------------
+  // ---------------- login ----------------
   const dlg = $('settings');
-  function openSettings() { $('urlInput').value = webhook() || ''; $('keyInput').value = localStorage.getItem(KEY_KEY) || ''; if (!dlg.open) dlg.showModal(); }
-  $('settingsBtn').onclick = openSettings;
+  function updateAuthBtn() {
+    const inn = !!appKey();
+    $('authLabel').textContent = inn ? 'יציאה מהמערכת' : 'כניסה למערכת';
+    $('authIcon').setAttribute('href', inn ? '#i-logout' : '#i-lock');
+  }
+  function openSettings() {
+    $('urlInput').value = localStorage.getItem(LS_KEY) || DEFAULT_WEBHOOK;
+    $('keyInput').value = ''; $('loginErr').textContent = '';
+    if (!dlg.open) dlg.showModal();
+    $('keyInput').focus();
+  }
+  $('settingsBtn').onclick = () => {
+    if (!appKey()) return openSettings();
+    localStorage.removeItem(KEY_KEY); demo = false;
+    Object.keys(cache).forEach(k => delete cache[k]);
+    showView(curView, true);
+  };
   $('closeSettings').onclick = () => dlg.close();
-  $('saveUrl').onclick = () => {
-    const v = $('urlInput').value.trim();
-    if (!/^https:\/\/.+\/webhook\/.+/.test(v)) { $('urlInput').focus(); $('urlInput').style.borderColor = 'var(--critical)'; return; }
-    localStorage.setItem(LS_KEY, v);
-    const k = $('keyInput').value.trim();
-    if (k) localStorage.setItem(KEY_KEY, k); else localStorage.removeItem(KEY_KEY);
-    demo = false; demoCache = null;
-    Object.keys(cache).forEach(k => delete cache[k]); dlg.close(); showView(curView, true);
+  $('loginForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const k = $('keyInput').value.trim(), u = $('urlInput').value.trim();
+    if (!k) { $('loginErr').textContent = 'נא להקליד סיסמה'; $('keyInput').focus(); return; }
+    if (!/^https:\/\/.+\/webhook\/.+/.test(u)) { $('loginErr').textContent = 'כתובת ה-Webhook לא תקינה'; $('urlInput').closest('details').open = true; $('urlInput').focus(); return; }
+    const btn = $('saveUrl'); btn.disabled = true; btn.textContent = 'בודק…'; $('loginErr').textContent = '';
+    const prevKey = appKey(), prevUrl = localStorage.getItem(LS_KEY);
+    localStorage.setItem(KEY_KEY, k);
+    if (u === DEFAULT_WEBHOOK) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, u);
+    try {
+      await call({ action: 'list', table: 'Tasks' });
+      demo = false; demoCache = null;
+      Object.keys(cache).forEach(x => delete cache[x]); dlg.close(); showView(curView, true);
+    } catch (e) {
+      if (prevKey) localStorage.setItem(KEY_KEY, prevKey); else localStorage.removeItem(KEY_KEY);
+      if (prevUrl) localStorage.setItem(LS_KEY, prevUrl); else localStorage.removeItem(LS_KEY);
+      $('loginErr').textContent = e.auth ? 'הסיסמה שגויה' : 'אין חיבור לשרת (' + e.message + ')';
+      $('keyInput').select();
+    } finally { btn.disabled = false; btn.textContent = 'כניסה'; }
   };
   $('demoBtn').onclick = () => { demo = true; Object.keys(cache).forEach(k => delete cache[k]); dlg.close(); showView(curView, true); };
 
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (curView === 'dashboard' && dashData) renderDashboard(dashData); }, 150); });
-  setInterval(() => { if (!demo && !document.hidden && curView === 'dashboard' && webhook()) showView('dashboard', true); }, 120000);
+  setInterval(() => { if (!demo && !document.hidden && curView === 'dashboard' && appKey()) showView('dashboard', true); }, 120000);
   route();
   // warm the sidebar counts in the background
-  setTimeout(() => { if (demo || webhook()) getMany(['Customers', 'Leads', 'Orders', 'Invoices', 'Products', 'Tasks']).catch(() => {}); }, 800);
+  setTimeout(() => { if (hasAccess()) getMany(['Customers', 'Leads', 'Orders', 'Invoices', 'Products', 'Tasks']).catch(() => {}); }, 800);
 })();
 </script>
 </body>
