@@ -618,8 +618,9 @@
     for (let m = 5; m >= 0; m--) {
       const n = 4 + Math.floor(rnd() * 6);
       for (let i = 0; i < n; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() - m, 1 + Math.floor(rnd() * 27));
-        if (d > now) continue;
+        // current month: only days that already passed, so "this month" is never empty in the demo
+        const days = m === 0 ? now.getDate() : 27;
+        const d = new Date(now.getFullYear(), now.getMonth() - m, 1 + Math.floor(rnd() * days), 9);
         const amount = Math.round(300 + rnd() * 4200);
         const st = m > 1 ? (rnd() < .85 ? 'Paid' : 'Issued') : pick(['Paid', 'Issued', 'Issued', 'Queued', 'Invalid']);
         const issued = st !== 'Queued' && st !== 'Invalid';
