@@ -3,7 +3,7 @@
   "name": "WF4 - סוכן מכירות: בדיקת תשובות",
   "nodes": [
     {
-      "id": "1324a223-f52f-4e33-a1ed-a34b5bf0f9bb",
+      "id": "4bbff6e0-b59f-4b9f-935a-adb56266102c",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "02c7f0bc-8161-4316-a8fc-7fb7315e644d",
+      "id": "0b8ac9b9-a5c5-46ea-a705-c8e440e3140f",
       "name": "Gmail Trigger",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -52,7 +52,7 @@
       }
     },
     {
-      "id": "3a4a6e1f-b1e6-4268-8725-78b3d8c78ac6",
+      "id": "ed7e7a0c-3712-46c7-a90f-e1499fb16531",
       "name": "Sender Email",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -64,13 +64,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "3fdad215-e145-4abe-a7fe-2fdefc2d6c60",
+              "id": "c870a7e5-20a6-4243-9efd-52b4048c01ec",
               "name": "senderEmail",
               "value": "={{ (($json.From || '').match(/<([^>]+)>/) || [null, $json.From || ''])[1].trim().toLowerCase() }}",
               "type": "string"
             },
             {
-              "id": "8cf4bd01-2b80-4d6c-85b2-c602406ca201",
+              "id": "b9cabcea-1f03-41ef-8562-f99665bf3061",
               "name": "subject",
               "value": "={{ $json.Subject }}",
               "type": "string"
@@ -81,7 +81,7 @@
       }
     },
     {
-      "id": "c1e19f40-1443-49d3-90c8-bed5a63bca58",
+      "id": "75dd3a16-8e35-4eb2-86d2-20f5c2044c5c",
       "name": "Find Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -115,7 +115,7 @@
       }
     },
     {
-      "id": "ea9cfc57-59e0-4280-b9d4-d288be52ef6d",
+      "id": "eed9cffc-4712-49b6-8674-9a90a543ce54",
       "name": "Mark Replied",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,

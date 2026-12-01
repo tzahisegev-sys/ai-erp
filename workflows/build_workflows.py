@@ -5,12 +5,13 @@ Run:  python build_workflows.py   -> writes WF*.json next to this script.
 IDs below are the AI-ERP Airtable base/tables and the credential IDs on the
 self-hosted n8n server (no secrets here - only IDs and names).
 """
-import json, os, uuid
+import base64, json, os, re, uuid
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 BASE = "app4my6DDi59Q51tw"
 T_INV, T_LEADS, T_PROD = "tbl3suFGwdVpeQVtp", "tbldYjGulyMMRFkL7", "tblKzqyLnKTsj8pkR"
+T_CUST, T_ORD = "tblcliiGckTOkqcpD", "tblnSF1ixsSdRwtYV"
 OWNER_CHAT_ID = "891820175"  # owner's Telegram chat id (WF9)
 MODEL = "gpt-5-mini"
 
@@ -390,28 +391,15 @@ w.save("WF7_products_to_vector_store.json")
 # =====================================================================
 # WF8 - produce invoice document and upload to Drive
 # =====================================================================
-INVOICE_HTML = """=<!DOCTYPE html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>{{ $json.invoiceNumber }}</title>
-<style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;color:#222}
-h1{margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}
-td,th{border:1px solid #ccc;padding:8px;text-align:right}.total{font-weight:bold;font-size:1.2em}</style></head>
-<body>
-<h1>ציוד מגן לכל</h1><p>עוסק מורשה 000000000 · רחוב הדוגמה 1, תל אביב</p>
-<h2>חשבונית מס / קבלה {{ $json.invoiceNumber }}</h2>
-<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לקוח: {{ $('Get Queued Invoice').first().json.CustomerId }}</p>
-<table>
-<tr><th>תיאור</th><th>סכום (₪)</th></tr>
-<tr><td>סכום לפני מע"מ</td><td>{{ Number($('Get Queued Invoice').first().json.Amount).toFixed(2) }}</td></tr>
-<tr><td>מע"מ 18%</td><td>{{ Number($('Get Queued Invoice').first().json.VatAmount).toFixed(2) }}</td></tr>
-<tr class="total"><td>סה"כ לתשלום</td><td>{{ Number($('Get Queued Invoice').first().json.Total).toFixed(2) }}</td></tr>
-</table>
-<p>מסמך זה הופק אוטומטית.</p>
-</body></html>"""
+import invoice_template
+invoice_template.write_preview()
+GOTENBERG = "http://gotenberg:3000/forms/chromium/convert/html"   # internal docker network only
 
-w = WF("ERPwf08InvoiceDoc", "WF8 - הפקת מסמך חשבונית והעלאה לדרייב",
-       "## WF8 · הפקת חשבונית\nכל דקה לוקח **חשבונית אחת** בסטטוס Queued, נותן מספר רץ (INV-1001...),\n"
-       "בונה HTML בעברית (צומת \"בניית HTML\"), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\n"
-       "PDF: בדרייב → פתיחה באמצעות Google Docs → File → Download → PDF.\n\n**צריך:** Airtable, Google Drive.")
+w = WF("ERPwf08InvoiceDoc", "WF8 - הפקת חשבונית PDF והעלאה לדרייב",
+       "## WF8 · הפקת חשבונית PDF\nכל דקה לוקח **חשבונית אחת** בסטטוס Queued, נותן מספר רץ (INV-1001...),\n"
+       "מביא את פרטי הלקוח מ-Customers וממלא את התבנית (צומת \"בניית HTML\", מקור: workflows/invoice_template.py).\n"
+       "ממיר ל-PDF ב-Gotenberg (קונטיינר פנימי בשרת), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\n\n"
+       "**צריך:** Airtable, Google Drive, שירות gotenberg ב-docker-compose.")
 w.add("Every Minute", "n8n-nodes-base.scheduleTrigger", 1.2,
       {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}})
 w.add("Get Queued Invoice", "n8n-nodes-base.airtable", 2.1, airtable_search(
@@ -421,17 +409,32 @@ w.add("Invoices Up To This One", "n8n-nodes-base.airtable", 2.1, airtable_search
     fields=["InvoiceNumber"]), cred="airtable")
 w.add("Running Number", "n8n-nodes-base.summarize", 1.1, {
     "fieldsToSummarize": {"values": [{"aggregation": "count", "field": "id"}]}, "options": {}})
-w.add("בניית HTML", "n8n-nodes-base.set", 3.4, set_fields([
-    ("invoiceNumber", "=INV-{{ 1000 + $json.count_id }}", "string")]))
-w.add("HTML Body", "n8n-nodes-base.set", 3.4, set_fields([
-    ("html", INVOICE_HTML, "string")], include_other=True))
+w.add("Find Customer", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_CUST, "={CustomerId} = '{{ String($('Get Queued Invoice').first().json.CustomerId || '').replace(/'/g, '') }}'",
+    limit=1), cred="airtable", alwaysOutputData=True)
+w.add("בניית HTML", "n8n-nodes-base.code", 2, {
+    "mode": "runOnceForAllItems", "language": "javaScript", "jsCode": invoice_template.JS})
 w.add("Encode", "n8n-nodes-base.set", 3.4, set_fields([
     ("fileBase64", "={{ $json.html.base64Encode() }}", "string")], include_other=True))
-w.add("Convert to File", "n8n-nodes-base.convertToFile", 1.1, {
+w.add("HTML File", "n8n-nodes-base.convertToFile", 1.1, {
     "operation": "toBinary", "sourceProperty": "fileBase64", "binaryPropertyName": "data",
-    "options": {"fileName": "={{ $json.invoiceNumber }}.html", "mimeType": "text/html"}})
+    "options": {"fileName": "index.html", "mimeType": "text/html"}})   # Gotenberg requires index.html
+w.add("HTML to PDF", "n8n-nodes-base.httpRequest", 4.2, {
+    "method": "POST", "url": GOTENBERG, "sendBody": True, "contentType": "multipart-form-data",
+    "bodyParameters": {"parameters": [
+        {"parameterType": "formBinaryData", "name": "files", "inputDataFieldName": "data"},
+        {"parameterType": "formData", "name": "preferCssPageSize", "value": "true"},
+        {"parameterType": "formData", "name": "printBackground", "value": "true"},
+        {"parameterType": "formData", "name": "skipNetworkIdleEvent", "value": "false"},
+        {"parameterType": "formData", "name": "marginTop", "value": "0"},
+        {"parameterType": "formData", "name": "marginBottom", "value": "0"},
+        {"parameterType": "formData", "name": "marginLeft", "value": "0"},
+        {"parameterType": "formData", "name": "marginRight", "value": "0"}]},
+    "options": {"timeout": 90000,
+                "response": {"response": {"responseFormat": "file", "outputPropertyName": "data"}}}},
+    retryOnFail=True, maxTries=2, waitBetweenTries=5000)
 w.add("Upload to Drive", "n8n-nodes-base.googleDrive", 3, {
-    "resource": "file", "operation": "upload", "name": "={{ $('בניית HTML').first().json.invoiceNumber }}.html",
+    "resource": "file", "operation": "upload", "name": "={{ $('בניית HTML').first().json.invoiceNumber }}.pdf",
     "driveId": rl("My Drive", "list"), "folderId": {"__rl": True, "mode": "list", "value": "root",
                                                     "cachedResultName": "/ (Root folder)"},
     "inputDataFieldName": "data", "options": {}}, cred="drive")
@@ -441,8 +444,8 @@ w.add("Save Link", "n8n-nodes-base.airtable", 2.1, airtable_update(
             "PdfUrl": "=https://drive.google.com/file/d/{{ $json.id }}/view",
             "Status": "Issued"},
     {"InvoiceNumber": "string", "PdfUrl": "string", "Status": "string"}), cred="airtable")
-w.chain("Every Minute", "Get Queued Invoice", "Invoices Up To This One", "Running Number",
-        "בניית HTML", "HTML Body", "Encode", "Convert to File", "Upload to Drive", "Save Link")
+w.chain("Every Minute", "Get Queued Invoice", "Invoices Up To This One", "Running Number", "Find Customer",
+        "בניית HTML", "Encode", "HTML File", "HTML to PDF", "Upload to Drive", "Save Link")
 w.save("WF8_invoice_document_to_drive.json")
 
 # =====================================================================

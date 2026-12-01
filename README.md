@@ -14,6 +14,7 @@
 | **Supabase Postgres** | זיכרון השיחה של הסוכנים |
 | **Telegram** | בוט לקוחות ובוט מנהל |
 | **Gmail / Google Drive** | מיילים ללידים, ומסמכי חשבונית |
+| **Gotenberg** (קונטיינר בשרת) | המרת תבנית החשבונית מ-HTML ל-PDF, ברשת הפנימית בלבד |
 | **האפליקציה** (`dashboard/Dashboard.html`) | ממשק הניהול: כל קריאה וכתיבה עוברות דרך webhook של n8n (WF13) |
 
 ## התהליכים (`workflows/`)
@@ -27,11 +28,11 @@
 | WF5 | סוכן שירות לקוחות עם RAG וזיכרון | Telegram (לקוחות) |
 | WF6 | טעינת מסמך המדיניות ל-Qdrant | ידני |
 | WF7 | טעינת קטלוג המוצרים ל-Qdrant | ידני |
-| WF8 | מספור רץ, HTML בעברית RTL, העלאה ל-Drive | כל דקה (חשבוניות בתור) |
+| WF8 | מספור רץ, חשבונית מס PDF (תבנית HTML ‏RTL שמומרת ב-Gotenberg), העלאה ל-Drive | כל דקה (חשבוניות בתור) |
 | WF9 | סוכן המנהל: ניתוח הכנסות | Telegram (מנהל בלבד) |
 | WF13 | ה-API של האפליקציה: chat / list / create / update | Webhook ‏POST `/webhook/erp` |
 
-את קובצי ה-JSON מייצר `build_workflows.py`. מזהי ה-credentials שבו שייכים לשרת שלי: בהתקנה אחרת מחליפים אותם בראש הקובץ ומריצים:
+את קובצי ה-JSON מייצר `build_workflows.py`. תבנית החשבונית ופרטי החברה נמצאים ב-`invoice_template.py`, ותצוגה מקדימה שלה נכתבת ל-`dashboard/invoice-design.html`. מזהי ה-credentials שבו שייכים לשרת שלי: בהתקנה אחרת מחליפים אותם בראש הקובץ ומריצים:
 
 ```
 python workflows/build_workflows.py

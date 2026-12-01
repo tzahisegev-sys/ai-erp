@@ -69,6 +69,22 @@ services:
     networks:
       - n8n_net
 
+  # HTML -> PDF for invoices (WF8 posts to http://gotenberg:3000/forms/chromium/convert/html).
+  # Private network only - no ports published. Chromium restarts often to keep memory low on a small VM.
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --chromium-restart-after=5
+      - --chromium-auto-start=false
+      - --libreoffice-auto-start=false
+      - --api-timeout=60s
+      - --log-level=warn
+    mem_limit: 600m
+    networks:
+      - n8n_net
+
 # Volume names are pinned (`name:`) so they're stable regardless of the project
 # directory — the backup/restore commands in DAY2.md reference these exact names.
 volumes:

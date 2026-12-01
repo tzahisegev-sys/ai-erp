@@ -3,7 +3,7 @@
   "name": "WF13 - Webhook לאפליקציה",
   "nodes": [
     {
-      "id": "9002302e-3c22-4c43-b1a1-fd9177312ff0",
+      "id": "2431bc21-e0c3-402c-a5b7-89219e40f420",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "0dbc6f6c-01c6-4ebb-8a6a-ee1695132b70",
+      "id": "b301d78e-d6ff-4754-a62f-c2e7e75ad0be",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -42,10 +42,10 @@
           "name": "ERP App Key"
         }
       },
-      "webhookId": "90f5824a-cf4f-47e2-bb24-6eadabbc6127"
+      "webhookId": "d5990170-0968-4476-a5db-1a2879020ff6"
     },
     {
-      "id": "ccb93296-68d5-43d8-b71c-f142da9c497f",
+      "id": "688666b3-b2c2-4248-b8aa-8bb553e0f91c",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -63,7 +63,7 @@
           },
           "conditions": [
             {
-              "id": "377dac72-927c-4f6d-aed9-9a0c84c087ec",
+              "id": "42f66fe6-7b56-4d16-8e9c-94aa86f4c1ca",
               "leftValue": "={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
               "operator": {
                 "type": "boolean",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "9d0767b3-c2f3-454b-8a36-2f577af3bc4c",
+      "id": "bbac988b-7e84-4aed-bc5e-d63c4c27c311",
       "name": "Route Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -100,7 +100,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "d724a49c-319b-4fd8-852a-882b8da638c9",
+                    "id": "b689400a-f78c-41ce-bc28-2f51bad3e425",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -124,7 +124,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "6958a749-b47f-4da3-9ddd-9dc44dd53e66",
+                    "id": "03bccbdc-f829-4028-a1c6-bfb885c888a0",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -148,7 +148,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "59d9f8c5-f20b-47bb-9914-05bba7125c86",
+                    "id": "39c8b8ec-e98e-4cb8-8f93-2366003d84c8",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -172,7 +172,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "38d6aaa6-93af-4082-82e6-203030082563",
+                    "id": "4a191ca9-3d0c-4033-b151-2d641d57bc58",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -195,7 +195,7 @@
       }
     },
     {
-      "id": "7989a824-4407-43a6-ad3c-6257069e79ae",
+      "id": "e23e4dfe-b4ba-4c76-b490-3c9b92e75775",
       "name": "App Chat Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -212,7 +212,7 @@
       }
     },
     {
-      "id": "5a32ea79-68cb-4317-9949-1613b83c1117",
+      "id": "b5fe196f-1e54-447e-9473-938a61eaa2c8",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -236,7 +236,7 @@
       }
     },
     {
-      "id": "f28a7e5c-6531-47c2-9b8e-a095cff7cd3f",
+      "id": "1650ae84-849d-48d1-9392-395d51cbbd82",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -258,7 +258,7 @@
       }
     },
     {
-      "id": "29aec5fa-e996-4050-83f3-cef396451879",
+      "id": "d82bc5bb-9ede-412e-8582-a113d753f4ec",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -285,7 +285,7 @@
       }
     },
     {
-      "id": "1cb8f7ab-73bc-4c2c-9376-ab96c7fd7b0c",
+      "id": "35d3a5cb-12b2-4a42-8a17-eaac285376ca",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -305,7 +305,7 @@
       }
     },
     {
-      "id": "3a49762c-b135-4dfe-b8b3-10d7ae9b18e9",
+      "id": "7bc59ac6-b42c-4c33-a35e-4c7331ba9131",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -332,7 +332,7 @@
       }
     },
     {
-      "id": "67b3bc28-a663-42c9-8ae6-8c4c21444536",
+      "id": "6140b297-d09c-4d38-97fc-a92edec14f98",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -352,7 +352,7 @@
       }
     },
     {
-      "id": "5bb39da4-aa66-4292-ae66-16647d83aa7b",
+      "id": "65d8b564-adf2-4a96-b91e-efbeb9cd563d",
       "name": "Respond Chat",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -367,7 +367,7 @@
       }
     },
     {
-      "id": "65409fbe-e080-43eb-b2d3-16a606e64c55",
+      "id": "0a6f210f-2fe4-4e28-b230-befda333184f",
       "name": "List Records",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -418,7 +418,7 @@
       }
     },
     {
-      "id": "5f9d36f7-215e-4f68-a3ce-86089098302d",
+      "id": "671bfe2a-b971-4676-913e-b32f07cae508",
       "name": "Create Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -444,7 +444,7 @@
       }
     },
     {
-      "id": "1e5980da-a46f-4c3b-9a51-c8df49247bfe",
+      "id": "e93d6896-63c2-4990-b8b9-4881d9203e4e",
       "name": "Update Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -470,7 +470,7 @@
       }
     },
     {
-      "id": "faa99135-fca6-4f90-9e0f-35ad0bf0bbbf",
+      "id": "4d455b48-082b-42fc-9a1a-3473610ed2ad",
       "name": "Respond Data",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -485,7 +485,7 @@
       }
     },
     {
-      "id": "4ef8ea37-d2d1-42c3-a8a8-b158a6445056",
+      "id": "d96a7c2b-aaf2-451b-8786-fa105faa0db4",
       "name": "Respond Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
