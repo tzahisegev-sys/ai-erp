@@ -130,6 +130,8 @@
   .data-card th .arrow { font-size: 10px; margin-inline-start: 3px; }
   .data-card tbody tr { cursor: pointer; }
   .data-card td { white-space: nowrap; }
+  .btn.sm { padding: 4px 10px; font-size: 12.5px; border-radius: 8px; }
+  .btn.sm:hover { border-color: var(--accent); color: var(--accent-ink); background: #f2f7fd; }
   .cust small { display: block; color: var(--muted); font-size: 11.5px; font-family: ui-monospace, Consolas, monospace; }
   .data-card tbody tr:hover td { background: #f6f8fb; }
   .table-scroll { overflow-x: auto; }
@@ -344,6 +346,7 @@
     <div class="dlg-actions">
       <button class="btn primary" id="formSave" type="submit">שמירה</button>
       <button class="btn" type="button" id="formCancel">ביטול</button>
+      <button class="btn" type="button" id="formConvert" hidden>הפוך ללקוח</button>
       <div class="spacer"></div>
       <a id="formAirtable" class="hint" hidden></a>
     </div>
@@ -389,7 +392,7 @@
   // ---------------- statuses ----------------
   const ST = {
     Invoices: { Queued: ['ממתינה להפקה', 'var(--warning)'], Issued: ['הופקה', 'var(--accent)'], Paid: ['שולמה', 'var(--good)'], Invalid: ['לא תקינה', 'var(--critical)'] },
-    Leads:    { New: ['חדש', 'var(--accent)'], Contacted: ['נשלח מייל', 'var(--warning)'], Replied: ['השיב', 'var(--good)'], Duplicate: ['כפילות', 'var(--muted)'] },
+    Leads:    { New: ['חדש', 'var(--accent)'], Contacted: ['נשלח מייל', 'var(--warning)'], Replied: ['השיב', 'var(--good)'], Converted: ['הפך ללקוח', 'var(--good-text)'], Duplicate: ['כפילות', 'var(--muted)'] },
     Orders:   { New: ['חדשה', 'var(--accent)'], Processing: ['בטיפול', 'var(--warning)'], Shipped: ['נשלחה', 'var(--good)'], Cancelled: ['בוטלה', 'var(--critical)'] },
     Tasks:    { Open: ['פתוחה', 'var(--accent)'], 'In progress': ['בביצוע', 'var(--warning)'], Done: ['בוצעה', 'var(--good)'] },
   };
@@ -442,14 +445,18 @@
         { f: 'Email', l: 'אימייל', fmt: v => v ? `<span class="ltr">${esc(v)}</span>` : '—' },
         { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Leads', v, 'חדש') },
         { f: 'created', l: 'נוצר', fmt: fmtDate },
+        { f: '_act', l: 'לקוח', nosort: true, fmt: (v, r) => r.CustomerId
+            ? `<a href="#customers" class="mono" onclick="event.stopPropagation()">${esc(r.CustomerId)}</a>`
+            : canConvert(r) ? `<button type="button" class="btn sm" data-convert="${esc(r.id)}">הפוך ללקוח</button>` : '<span class="hint">—</span>' },
       ],
-      search: ['Name', 'Company', 'Email'],
+      search: ['Name', 'Company', 'Email', 'CustomerId'],
       filter: { f: 'Status', all: 'כל הסטטוסים', options: statusOptions('Leads'), emptyIs: 'New' },
       form: [
         { f: 'Name', l: 'שם', req: true },
         { f: 'Email', l: 'אימייל', type: 'email', req: true, ltr: true },
         { f: 'Company', l: 'חברה', full: true },
         { f: 'Status', l: 'סטטוס', type: 'select', options: statusOptions('Leads'), def: 'New', editOnly: true },
+        { f: 'CustomerId', l: 'לקוח מקושר', readonly: true, editOnly: true, ltr: true },
       ],
       createNote: 'השמירה יוצרת רשומה ב-Airtable. WF2 יבדוק כפילות לפי אימייל תוך כדקה.',
     },
@@ -610,7 +617,10 @@
     const now = new Date(); let seed = 7;
     const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     const pick = a => a[Math.floor(rnd() * a.length)];
-    const iso = (m, d) => new Date(now.getFullYear(), now.getMonth() - m, d).toISOString();
+    const iso = (m, d) => {   // never in the future: dates past today fall back a few days
+      const x = new Date(now.getFullYear(), now.getMonth() - m, d);
+      return (x > now ? new Date(now - (1 + (d % 9)) * 86400000) : x).toISOString();
+    };
     const cities = ['תל אביב', 'חיפה', 'באר שבע', 'אשדוד', 'פתח תקווה', 'נתניה'];
     const cos = ['בניה ירוקה בע"מ', 'מתכת הצפון', 'אלקטרו-טק', 'קבלני הדרום', 'מפעלי השרון', 'לוגיסטיקה פלוס', 'נגרות אורן', 'גלעד הנדסה'];
     const names = ['יוסי כהן', 'מיכל לוי', 'אבי מזרחי', 'נועה פרץ', 'דני ביטון', 'שירה אברהם', 'רון גבאי', 'טל פרידמן'];
@@ -847,6 +857,8 @@
   }
 
   $('dataTable').addEventListener('click', e => {
+    const cb = e.target.closest('[data-convert]');
+    if (cb) { e.stopPropagation(); return convertLead(curRows.find(r => r.id === cb.dataset.convert), cb); }
     const th = e.target.closest('th[data-sort]');
     if (th && th.dataset.sort) {
       const st = tstate[curView], f = th.dataset.sort;
@@ -877,6 +889,7 @@
       await call({ action: payload.id ? 'update' : 'create', table, payload });
     }
     delete cache[table];
+    getTable(table, true).catch(() => {});   // refresh the sidebar count
   }
 
   function inputHtml(fd, value, isEdit) {
@@ -922,6 +935,7 @@
     $('formBody').innerHTML = html;
     $('formSave').disabled = false; $('formSave').textContent = isEdit ? 'שמירת שינויים' : 'יצירה';
     if (view === 'orders') wireOrderForm(extra.Products || []);
+    $('formConvert').hidden = !(view === 'leads' && isEdit && canConvert(rec));
     $('formDlg').showModal();
     const first = $('formBody').querySelector('input:not([readonly]), select, textarea:not([readonly])');
     if (first) first.focus();
@@ -941,6 +955,46 @@
   }
 
   $('formCancel').onclick = () => $('formDlg').close();
+  $('formConvert').onclick = () => convertLead(formCtx.rec, $('formConvert'));
+
+  // ---------------- lead -> customer ----------------
+  function canConvert(lead) {
+    return lead && !lead.CustomerId && !['Converted', 'Duplicate'].includes(lead.Status);
+  }
+  async function convertLead(lead, btn) {
+    if (!canConvert(lead)) return;
+    const who = lead.Company ? `${lead.Name || ''} (${lead.Company})` : (lead.Name || lead.Email || 'הליד');
+    let customers;
+    try { customers = await getTable('Customers', true); }
+    catch (e) { return toast('לא הצלחתי לטעון את רשימת הלקוחות: ' + e.message, true); }
+    const email = String(lead.Email || '').trim().toLowerCase();
+    const existing = email && customers.find(c => String(c.Email || '').trim().toLowerCase() === email);
+    const msg = existing
+      ? `כבר קיים לקוח עם האימייל ${lead.Email}: ${existing.CustomerId} (${existing.Company || existing.Name}).
+לקשר את הליד ללקוח הקיים?`
+      : `להפוך את ${who} ללקוח חדש?
+יווצר לקוח בטבלת הלקוחות, והליד יסומן "הפך ללקוח".`;
+    if (!confirm(msg)) return;
+    if (btn) btn.disabled = true;
+    try {
+      let custId;
+      if (existing) custId = existing.CustomerId;
+      else {
+        custId = nextId(customers, 'CustomerId', 'CUST-');
+        const c = { CustomerId: custId, Name: lead.Name, Company: lead.Company, Email: lead.Email, Notes: 'נוצר מליד' + (lead.created ? ' מ-' + fmtDate(lead.created) : '') };
+        Object.keys(c).forEach(k => (c[k] === undefined || c[k] === '') && delete c[k]);
+        await saveRecord('Customers', c);
+      }
+      try { await saveRecord('Leads', { id: lead.id, Status: 'Converted', CustomerId: custId }); }
+      catch (e) { throw new Error(`הלקוח ${custId} נוצר, אבל עדכון הליד נכשל (${e.message}). עדכן את הליד ידנית.`); }
+      if ($('formDlg').open) $('formDlg').close();
+      toast(existing ? `הליד קושר ללקוח הקיים ${custId}` : `נוצר לקוח חדש ${custId} מהליד`);
+      await showView(curView, true);
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      toast(e.message.startsWith('הלקוח') ? e.message : 'ההמרה נכשלה: ' + e.message, true);
+    }
+  }
   $('recForm').addEventListener('submit', async e => {
     e.preventDefault();
     const { view, rec } = formCtx, cfg = VIEWS[view], isEdit = !!rec;
