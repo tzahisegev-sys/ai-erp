@@ -3,7 +3,7 @@
   "name": "WF2 - קליטת לידים וסינון כפילויות",
   "nodes": [
     {
-      "id": "111b5dc9-f2c1-4d5e-b254-0d1dcab0ed08",
+      "id": "5e15a819-ac74-45f0-9ad5-2b48516594e3",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "d8e3dce7-0441-4ad0-9ef0-7f5cd040c28e",
+      "id": "8b5c73a5-977d-45eb-8336-407bb9462259",
       "name": "Airtable Trigger",
       "type": "n8n-nodes-base.airtableTrigger",
       "typeVersion": 1,
@@ -59,7 +59,7 @@
       }
     },
     {
-      "id": "aff839d1-8915-4043-9690-cce80372968e",
+      "id": "2677aeb9-de8c-4c1c-b554-dca4a5616457",
       "name": "Lead Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -71,13 +71,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "e94fa890-d9cb-4569-b76b-2614cf030282",
+              "id": "1e4e8041-5f04-4d8d-9662-9ea4914b119c",
               "name": "id",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "aa7be0d4-7aaa-40d7-bf7e-30d1190fa955",
+              "id": "e7c61745-79ab-4ac4-8d20-dde6cc49c429",
               "name": "Email",
               "value": "={{ ($json.fields.Email || '').trim().toLowerCase() }}",
               "type": "string"
@@ -88,7 +88,7 @@
       }
     },
     {
-      "id": "bf318043-00c3-4a0c-9dd7-e24ffb5dfd88",
+      "id": "5550d261-51a3-43cc-9d5d-4bc7e94d2993",
       "name": "Find Same Email",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -126,7 +126,7 @@
       }
     },
     {
-      "id": "1f820bc2-935a-4b7a-a6f7-1ff1369ff8ab",
+      "id": "aad23cf4-49a0-4fb1-9258-dcc7ac799db7",
       "name": "Tag New Lead",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -138,13 +138,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "a4808252-0d6b-4254-8cc2-5740022f37fc",
+              "id": "5aecfa31-1c5a-46d0-863c-6dfc94d56ac0",
               "name": "newLeadId",
               "value": "={{ $('Lead Fields').item.json.id }}",
               "type": "string"
             },
             {
-              "id": "f37b398d-9271-4347-b94b-2972687f67fa",
+              "id": "99bef396-b52b-44e2-afa9-751650d50d1e",
               "name": "matchId",
               "value": "={{ $json.id }}",
               "type": "string"
@@ -155,7 +155,7 @@
       }
     },
     {
-      "id": "40754193-5ed4-4ce7-b815-e1f3ac220414",
+      "id": "1f8c9878-7d4a-41a0-b856-12eb1bbf62b2",
       "name": "Count Duplicates",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -177,7 +177,7 @@
       }
     },
     {
-      "id": "a1e4030a-a93c-4a3f-82ef-49bb0527aafa",
+      "id": "fa7cff99-7856-4b62-b6f8-88a89038e8d6",
       "name": "Mark Duplicate",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -305,6 +305,7 @@
   "pinData": {},
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Asia/Jerusalem"
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "ERPwf00ErrAlerts"
   }
 }

@@ -1,0 +1,104 @@
+{
+  "id": "ERPwf00ErrAlerts",
+  "name": "WF0 - התראות שגיאה",
+  "nodes": [
+    {
+      "id": "002737ad-5ec1-4bd4-808d-c74ede532fdd",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ],
+      "parameters": {
+        "content": "## WF0 · התראות שגיאה\nכל שאר התהליכים מוגדרים עם Error Workflow = WF0.\nכשתהליך נכשל (בהרצה אמיתית, לא ידנית) הבעלים מקבל בטלגרם: שם התהליך, הצומת, השגיאה וקישור להרצה.\nאותה שגיאה באותו צומת נשלחת פעם אחת בשעה (למשל Gmail מנותק ב-WF4).\n\n**צריך:** Telegram Manager.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "5095e8a9-1306-451f-bc8e-919bc777cbf3",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "915c8a6c-a12c-4818-9098-48cc6b332883",
+      "name": "Once per Hour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Why Code: needs state across runs (static data) to mute repeats of the same failure for an hour.\nconst s = $getWorkflowStaticData('global');\nconst now = Date.now(), HOUR = 3600000;\ns.sent = s.sent || {};\nfor (const k of Object.keys(s.sent)) if (now - s.sent[k] > HOUR) delete s.sent[k];\nconst out = [];\nfor (const it of $input.all()) {\n  const j = it.json, ex = j.execution || {}, err = ex.error || (j.trigger && j.trigger.error) || {};\n  const wf = (j.workflow && j.workflow.name) || '?';\n  const node = ex.lastNodeExecuted || 'Trigger';\n  const message = String(err.message || err.description || 'unknown error').slice(0, 500);\n  const key = wf + '|' + node + '|' + message.slice(0, 80);\n  if (s.sent[key]) continue;          // same failure already reported within the hour\n  s.sent[key] = now;\n  out.push({ json: { wf, node, message, url: ex.url || '' } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "67791205-ec7f-4cb3-8cef-f1b77b00c815",
+      "name": "Alert Owner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "chatId": "891820175",
+        "text": "=⚠️ תקלה ב-{{ $json.wf }}\nצומת: {{ $json.node }}\n{{ $json.message }}{{ $json.url ? '\\n\\n' + $json.url : '' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "sstqGkOsuqEr2Zyt",
+          "name": "Telegram Manager"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Once per Hour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Once per Hour": {
+      "main": [
+        [
+          {
+            "node": "Alert Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  }
+}

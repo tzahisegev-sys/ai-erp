@@ -516,7 +516,7 @@
 
   // ---------------- statuses ----------------
   const ST = {
-    Invoices: { Queued: ['בהפקה', 'orange'], Issued: ['הופקה', 'blue'], Paid: ['שולמה', 'green'], Invalid: ['לא תקינה', 'red'] },
+    Invoices: { Queued: ['בתור להפקה', 'orange'], Processing: ['בהפקה', 'orange'], Error: ['שגיאה בהפקה', 'red'], Issued: ['הופקה', 'blue'], Paid: ['שולמה', 'green'], Invalid: ['לא תקינה', 'red'] },
     Leads:    { New: ['חדש', 'blue'], Contacted: ['נשלח מייל', 'orange'], Replied: ['השיב', 'purple'], Converted: ['הפך ללקוח', 'green'], Duplicate: ['כפילות', 'gray'] },
     Orders:   { New: ['חדשה', 'blue'], Processing: ['בטיפול', 'orange'], Shipped: ['נשלחה', 'green'], Cancelled: ['בוטלה', 'red'] },
     Tasks:    { Open: ['פתוחה', 'blue'], 'In progress': ['בביצוע', 'orange'], Done: ['בוצעה', 'green'] },
@@ -1024,7 +1024,7 @@
       de.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct) + '%';
       $('kRevenueVs').textContent = 'לעומת ' + ils(revPrev) + ' בחודש שעבר';
     }
-    const open = dated.filter(r => docType(r) === 'TaxInvoice' && (r.Status === 'Queued' || r.Status === 'Issued'));
+    const open = dated.filter(r => docType(r) === 'TaxInvoice' && ['Queued', 'Processing', 'Error', 'Issued'].includes(r.Status));
     $('kOpen').textContent = nf.format(open.length);
     $('kOpenSum').textContent = open.length ? ils(open.reduce((s, r) => s + (+r.Total || 0), 0)) + ' ממתינים לתשלום' : 'אין חשבוניות פתוחות';
     $('kLeads').textContent = nf.format(leads.filter(l => sameMonth(new Date(l.created), now)).length);

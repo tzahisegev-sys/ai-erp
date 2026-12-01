@@ -14,6 +14,7 @@ T_INV, T_LEADS, T_PROD = "tbl3suFGwdVpeQVtp", "tbldYjGulyMMRFkL7", "tblKzqyLnKTs
 T_CUST, T_ORD = "tblcliiGckTOkqcpD", "tblnSF1ixsSdRwtYV"
 OWNER_CHAT_ID = "891820175"  # owner's Telegram chat id (WF9)
 MODEL = "gpt-5-mini"
+ERROR_WF = "ERPwf00ErrAlerts"  # WF0: every other workflow reports its failures here
 
 CRED = {
     "airtable": {"airtableTokenApi": {"id": "QX7RqTEIh6TuuqN2", "name": "Airtable Personal Access Token account"}},
@@ -73,6 +74,8 @@ class WF:
         data = {"id": self.wid, "name": self.name, "nodes": self.nodes,
                 "connections": self.conn, "active": False, "pinData": {},
                 "settings": {"executionOrder": "v1", "timezone": "Asia/Jerusalem"}}
+        if self.wid != ERROR_WF:
+            data["settings"]["errorWorkflow"] = ERROR_WF
         with open(os.path.join(OUT, fname), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         print("wrote", fname, len(self.nodes), "nodes")
@@ -200,6 +203,41 @@ def agent(wf, name, text, system, pos=None):
                   {"promptType": "define", "text": text,
                    "options": {"systemMessage": system}}, pos=pos)
 
+
+# =====================================================================
+# WF0 - error alerts: every workflow's failures -> owner's Telegram
+# =====================================================================
+THROTTLE_JS = r"""// Why Code: needs state across runs (static data) to mute repeats of the same failure for an hour.
+const s = $getWorkflowStaticData('global');
+const now = Date.now(), HOUR = 3600000;
+s.sent = s.sent || {};
+for (const k of Object.keys(s.sent)) if (now - s.sent[k] > HOUR) delete s.sent[k];
+const out = [];
+for (const it of $input.all()) {
+  const j = it.json, ex = j.execution || {}, err = ex.error || (j.trigger && j.trigger.error) || {};
+  const wf = (j.workflow && j.workflow.name) || '?';
+  const node = ex.lastNodeExecuted || 'Trigger';
+  const message = String(err.message || err.description || 'unknown error').slice(0, 500);
+  const key = wf + '|' + node + '|' + message.slice(0, 80);
+  if (s.sent[key]) continue;          // same failure already reported within the hour
+  s.sent[key] = now;
+  out.push({ json: { wf, node, message, url: ex.url || '' } });
+}
+return out;"""
+
+w = WF(ERROR_WF, "WF0 - התראות שגיאה",
+       "## WF0 · התראות שגיאה\nכל שאר התהליכים מוגדרים עם Error Workflow = WF0.\n"
+       "כשתהליך נכשל (בהרצה אמיתית, לא ידנית) הבעלים מקבל בטלגרם: שם התהליך, הצומת, השגיאה וקישור להרצה.\n"
+       "אותה שגיאה באותו צומת נשלחת פעם אחת בשעה (למשל Gmail מנותק ב-WF4).\n\n**צריך:** Telegram Manager.")
+w.add("Error Trigger", "n8n-nodes-base.errorTrigger", 1, {})
+w.add("Once per Hour", "n8n-nodes-base.code", 2, {
+    "mode": "runOnceForAllItems", "language": "javaScript", "jsCode": THROTTLE_JS})
+w.add("Alert Owner", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": OWNER_CHAT_ID,
+    "text": "=⚠️ תקלה ב-{{ $json.wf }}\nצומת: {{ $json.node }}\n{{ $json.message }}{{ $json.url ? '\\n\\n' + $json.url : '' }}",
+    "additionalFields": {"appendAttribution": False}}, cred="tg_manager", retryOnFail=True, maxTries=3, waitBetweenTries=5000)
+w.chain("Error Trigger", "Once per Hour", "Alert Owner")
+w.save("WF0_error_alerts.json")
 
 # =====================================================================
 # WF1 - validate tax documents and queue them for production
@@ -405,17 +443,31 @@ w.add("Every Minute", "n8n-nodes-base.scheduleTrigger", 1.2,
       {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}})
 w.add("Get Queued Invoice", "n8n-nodes-base.airtable", 2.1, airtable_search(
     T_INV, "{Status} = 'Queued'", limit=1, sort=("Created", "asc")), cred="airtable")
-w.add("Invoices Up To This One", "n8n-nodes-base.airtable", 2.1, airtable_search(
-    # running number per document type (INV / INR / RCP each count separately)
-    T_INV, "=AND({Status} != 'Invalid', "
-           "{{ $json.DocType === 'Receipt' ? \"{DocType} = 'Receipt'\" : $json.DocType === 'TaxInvoiceReceipt' ? \"{DocType} = 'TaxInvoiceReceipt'\" : \"OR({DocType} = '', {DocType} = 'TaxInvoice')\" }}, "
-           "DATETIME_DIFF({Created}, DATETIME_PARSE('{{ $json.Created }}'), 'seconds') <= 0)",
-    fields=["InvoiceNumber"]), cred="airtable")
-w.add("Running Number", "n8n-nodes-base.summarize", 1.1, {
-    "fieldsToSummarize": {"values": [{"aggregation": "count", "field": "id"}]}, "options": {}})
+Q = "$('Get Queued Invoice').first().json"
+w.add("Claim", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    # taken off the queue at once: an overlapping run can't issue it twice, and a failure leaves it
+    # in Processing (WF0 alerts) instead of blocking every invoice behind it
+    T_INV, {"id": "={{ " + Q + ".id }}", "Status": "Processing"}, {"Status": "string"}), cred="airtable")
+w.add("Issued Numbers", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    # running number per document type (INV / INR / RCP): highest number issued so far + 1.
+    # Not a count - a count drops when a document is deleted and would reuse a number.
+    T_INV, "=AND({InvoiceNumber} != '', "
+           "{{ " + Q + ".DocType === 'Receipt' ? \"{DocType} = 'Receipt'\" : " + Q + ".DocType === 'TaxInvoiceReceipt' ? \"{DocType} = 'TaxInvoiceReceipt'\" : \"OR({DocType} = '', {DocType} = 'TaxInvoice')\" }})",
+    fields=["InvoiceNumber"]), cred="airtable", alwaysOutputData=True)
+w.add("Number Part", "n8n-nodes-base.set", 3.4, set_fields([
+    ("n", "={{ parseInt(String($json.InvoiceNumber || '').split('-').pop(), 10) || 0 }}", "number")]))
+w.add("Last Number", "n8n-nodes-base.summarize", 1.1, {
+    "fieldsToSummarize": {"values": [{"aggregation": "max", "field": "n"}]}, "options": {}})
 w.add("Find Customer", "n8n-nodes-base.airtable", 2.1, airtable_search(
-    T_CUST, "={CustomerId} = '{{ String($('Get Queued Invoice').first().json.CustomerId || '').replace(/'/g, '') }}'",
+    T_CUST, "={CustomerId} = '{{ String(" + Q + ".CustomerId || '').replace(/'/g, '') }}'",
     limit=1), cred="airtable", alwaysOutputData=True)
+w.add("Customer Found?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.id }}", "string", "notEmpty")]))
+w.add("Mark Error", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_INV, {"id": "={{ " + Q + ".id }}", "Status": "Error"}, {"Status": "string"}),
+    pos=(w.x, 220), cred="airtable")
+w.add("Stop: No Customer", "n8n-nodes-base.stopAndError", 1, {
+    "errorMessage": "=הלקוח {{ " + Q + ".CustomerId }} לא נמצא בטבלת Customers. המסמך לא הופק וסומן Error. "
+                    "מתקנים את CustomerId ומחזירים את הסטטוס ל-Queued."}, pos=(w.x + 240, 220))
 w.add("בניית HTML", "n8n-nodes-base.code", 2, {
     "mode": "runOnceForAllItems", "language": "javaScript", "jsCode": invoice_template.JS})
 w.add("Encode", "n8n-nodes-base.set", 3.4, set_fields([
@@ -457,8 +509,12 @@ w.add("Find Related Invoice", "n8n-nodes-base.airtable", 2.1, airtable_search(
     limit=1), cred="airtable")
 w.add("Mark Invoice Paid", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_INV, {"id": "={{ $json.id }}", "Status": "Paid"}, {"Status": "string"}), cred="airtable")
-w.chain("Every Minute", "Get Queued Invoice", "Invoices Up To This One", "Running Number", "Find Customer",
-        "בניית HTML", "Encode", "HTML File", "HTML to PDF", "Upload to Drive", "Save Link",
+w.chain("Every Minute", "Get Queued Invoice", "Claim", "Issued Numbers", "Number Part", "Last Number",
+        "Find Customer", "Customer Found?")
+w.link("Customer Found?", "Mark Error", out=1)
+w.chain("Mark Error", "Stop: No Customer")
+w.link("Customer Found?", "בניית HTML", out=0)
+w.chain("בניית HTML", "Encode", "HTML File", "HTML to PDF", "Upload to Drive", "Save Link",
         "Receipt for Invoice?", "Find Related Invoice", "Mark Invoice Paid")
 w.save("WF8_invoice_document_to_drive.json")
 
@@ -488,8 +544,8 @@ agent(w, "Manager Agent",
       "נתוני חשבוניות לפי סטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n"
       "{{ JSON.stringify($json.stats) }}",
       "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\n"
-      "השתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n"
-      "\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Issued. אם אין נתונים – אמור זאת.",
+      "השתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Processing = בהפקה, Error = ההפקה נכשלה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n"
+      "\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Processing + Error + Issued. אם אין נתונים – אמור זאת.",
       pos=None)
 add_model(w, "Manager Agent", (1200, 220))
 w.add("Reply", "n8n-nodes-base.telegram", 1.2, {

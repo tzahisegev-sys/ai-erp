@@ -3,7 +3,7 @@
   "name": "WF14 - טופס לידים מדף הנחיתה",
   "nodes": [
     {
-      "id": "fbfd26d9-c5d2-4ff8-940b-5e09e3870d69",
+      "id": "1f59c051-2ce7-41e4-b98a-132ba4724750",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "95c40ef9-9a3c-4883-bf40-919d802b7429",
+      "id": "d4e63b65-cb5c-4ab0-a706-c7f9022594d6",
       "name": "Lead Form",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -35,10 +35,10 @@
           "allowedOrigins": "*"
         }
       },
-      "webhookId": "6b9fd782-97fa-4903-b221-650d4580f0be"
+      "webhookId": "b7a2c20a-5de9-4b06-94c6-64a59a8a90a8"
     },
     {
-      "id": "17414ff9-0931-4952-904b-d1fe9e4744d0",
+      "id": "dafd2dd4-b9bb-454f-9c1e-70aec4b0b0a2",
       "name": "Bot?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -56,7 +56,7 @@
           },
           "conditions": [
             {
-              "id": "96a3dd21-9cdf-4ce3-b8ea-ec6185a2efbd",
+              "id": "222ee13b-be9d-40b1-b8e3-d272c2bb3dba",
               "leftValue": "={{ String($json.body.website || '').trim() }}",
               "operator": {
                 "type": "string",
@@ -72,7 +72,7 @@
       }
     },
     {
-      "id": "5c8c7542-fe20-4f81-aa96-1ef7acebb487",
+      "id": "ac524537-7e22-4b69-ab78-71094f2158c7",
       "name": "Clean Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -84,31 +84,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "38ca3f69-141f-4d41-acb4-f6df979b750e",
+              "id": "6cc54055-88f7-4326-b13e-bbb3efb0cebe",
               "name": "name",
               "value": "={{ String($json.body.name || '').trim().slice(0, 100) }}",
               "type": "string"
             },
             {
-              "id": "bb6db9ff-6d9d-4274-b161-f51e993c5690",
+              "id": "a655587e-ede7-46f3-9acc-e1f244ab3b75",
               "name": "email",
               "value": "={{ String($json.body.email || '').trim().toLowerCase().slice(0, 200) }}",
               "type": "string"
             },
             {
-              "id": "806f843a-593c-45e9-8aa2-54d71aa5a6a6",
+              "id": "dbad62f2-16f5-433f-b05f-11b70436853d",
               "name": "company",
               "value": "={{ String($json.body.company || '').trim().slice(0, 120) }}",
               "type": "string"
             },
             {
-              "id": "9c192d29-98b6-43f5-a1a2-202873506ec9",
+              "id": "a0658b96-2b24-45bc-a632-7e1addedcfe0",
               "name": "phone",
               "value": "={{ String($json.body.phone || '').replace(/[^0-9+\\-\\s()]/g, '').trim().slice(0, 30) }}",
               "type": "string"
             },
             {
-              "id": "20ebe4fb-e554-4a31-bdab-e1efc59a86de",
+              "id": "da428dd6-102a-4d42-bfe1-45215e7f9620",
               "name": "message",
               "value": "={{ String($json.body.message || '').trim().slice(0, 2000) }}",
               "type": "string"
@@ -119,7 +119,7 @@
       }
     },
     {
-      "id": "67bb4c43-91db-4fb7-a1ae-3a01ecde9cbb",
+      "id": "f33bc3cc-b8e0-4bb3-aae6-af090f8e9b97",
       "name": "Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -137,7 +137,7 @@
           },
           "conditions": [
             {
-              "id": "cc5e30be-3049-435b-b124-e5f5bb75e407",
+              "id": "89303225-359c-488f-9c49-4964059d8fd8",
               "leftValue": "={{ $json.name }}",
               "operator": {
                 "type": "string",
@@ -146,7 +146,7 @@
               }
             },
             {
-              "id": "39cd764f-0695-4400-a5f3-506c67c84905",
+              "id": "d4d93900-8349-4680-801f-7601922c934b",
               "leftValue": "={{ $json.email }}",
               "operator": {
                 "type": "string",
@@ -162,7 +162,7 @@
       }
     },
     {
-      "id": "47a499af-2948-4354-acc1-243f8c4fd4b6",
+      "id": "930d0213-0183-4c88-bd60-82b60e99f36e",
       "name": "Create Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -289,7 +289,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "4b53e6b9-3def-4971-a82a-3d7d4fc54684",
+      "id": "55483a64-e981-4af0-bbc2-73cc706af5e9",
       "name": "Respond OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -304,7 +304,7 @@
       }
     },
     {
-      "id": "822ec00f-d590-4ec2-b211-c4e3639eaf66",
+      "id": "4de12ed4-7c6c-4254-ae43-a16bd6b5f831",
       "name": "Notify Owner",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -328,7 +328,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "6fc7b8e0-4f7c-47d2-9263-dfbc62f66b39",
+      "id": "ca03a04d-f299-4d27-99f0-74a2e525197b",
       "name": "Respond Invalid",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -345,7 +345,7 @@
       }
     },
     {
-      "id": "1cf4c195-7fde-4e90-a841-e70116c88482",
+      "id": "1875fa20-2361-4d4b-b66b-1ca5e82b25c0",
       "name": "Respond Failed",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -362,7 +362,7 @@
       }
     },
     {
-      "id": "faf69889-dcf2-4371-8a77-d9e4204094ca",
+      "id": "3ad343e1-97d5-42d0-a6f0-dce0c75c592b",
       "name": "Respond OK (bot)",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -470,6 +470,7 @@
   "pinData": {},
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Asia/Jerusalem"
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "ERPwf00ErrAlerts"
   }
 }

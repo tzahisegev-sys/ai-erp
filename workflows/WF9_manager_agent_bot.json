@@ -3,7 +3,7 @@
   "name": "WF9 - סוכן המנהל (טלגרם)",
   "nodes": [
     {
-      "id": "7a82ffbb-0c0a-4f6d-9bac-5cffa6797cde",
+      "id": "74ab52e2-2fc8-41f8-afe3-3bdcb366d645",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "b7f23c3d-d237-41b7-9ad1-048d6d9e92cb",
+      "id": "97fec114-028f-4e28-bb06-27fea386b867",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -39,10 +39,10 @@
           "name": "Telegram Manager"
         }
       },
-      "webhookId": "494be933-c706-4f03-bffc-46d56c4f8ba3"
+      "webhookId": "38069661-6ab2-49bd-ae8b-7655117ea2c4"
     },
     {
-      "id": "cbe7ee68-c197-492d-bff0-8444492f95f1",
+      "id": "5685b728-7146-4810-845a-952f69c5d1ee",
       "name": "Owner?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -60,7 +60,7 @@
           },
           "conditions": [
             {
-              "id": "4bf46409-452f-4935-87f8-8dcfa1511b39",
+              "id": "d2919515-3bb9-4455-8e6b-fbfe046422ad",
               "leftValue": "={{ String($json.message.chat.id) }}",
               "operator": {
                 "type": "string",
@@ -76,7 +76,7 @@
       }
     },
     {
-      "id": "1337ed3f-8940-44dd-bb3a-2296fad34c90",
+      "id": "9e470c48-e91d-437d-9e9a-27bc9253ec9d",
       "name": "Get Invoices",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -118,7 +118,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "1f5f1b0f-d3ea-4b13-844a-3125993687c0",
+      "id": "7df8fe5a-95b7-46f4-a82d-cc6c8a048325",
       "name": "Totals by Status",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -144,7 +144,7 @@
       }
     },
     {
-      "id": "c227be60-ce99-4c27-9009-726fa2f24443",
+      "id": "6c4d3b6d-0f4e-4046-9a59-42b18917699a",
       "name": "Aggregate",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
@@ -159,7 +159,7 @@
       }
     },
     {
-      "id": "4b1760b0-c997-4a9c-a699-994460ef6aab",
+      "id": "121b0641-7714-4255-9dca-5b9b2f6101ef",
       "name": "Manager Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -171,12 +171,12 @@
         "promptType": "define",
         "text": "=שאלת הבעלים: {{ $('Telegram Trigger').item.json.message.text }}\n\nנתוני חשבוניות לפי סטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n{{ JSON.stringify($json.stats) }}",
         "options": {
-          "systemMessage": "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\nהשתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Issued. אם אין נתונים – אמור זאת."
+          "systemMessage": "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\nהשתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Processing = בהפקה, Error = ההפקה נכשלה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Processing + Error + Issued. אם אין נתונים – אמור זאת."
         }
       }
     },
     {
-      "id": "d49a8e8a-0323-414e-8067-5d2ab5bc676c",
+      "id": "24ea2566-292c-4d3b-b28b-5f485e211829",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -200,7 +200,7 @@
       }
     },
     {
-      "id": "21973958-8373-4d22-a3ee-ae1c62bda419",
+      "id": "95bfa54e-f6ce-4031-ba5b-447c3fe0d1e3",
       "name": "Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -223,7 +223,7 @@
       }
     },
     {
-      "id": "6a1841cb-9600-4ad2-8a94-b2b75f4ae5c3",
+      "id": "1c007374-26a6-49cc-8a2e-99afd3b987a2",
       "name": "Not Allowed",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -336,6 +336,7 @@
   "pinData": {},
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Asia/Jerusalem"
+    "timezone": "Asia/Jerusalem",
+    "errorWorkflow": "ERPwf00ErrAlerts"
   }
 }

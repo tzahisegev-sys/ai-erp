@@ -139,7 +139,8 @@ const DOC = {
   TaxInvoiceReceipt: { title: 'חשבונית מס / קבלה', prefix: 'INR' },
   Receipt:           { title: 'קבלה',              prefix: 'RCP' },
 }[type] || { title: 'חשבונית מס', prefix: 'INV' };
-const num = DOC.prefix + '-' + (1000 + Number($('Running Number').first().json.count_id));
+// highest number already issued for this type + 1 (first document of a type is 1001)
+const num = DOC.prefix + '-' + (Math.max(1000, Number($('Last Number').first().json.max_n) || 0) + 1);
 const c = $('Find Customer').first().json || {};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const money = v => '₪' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
