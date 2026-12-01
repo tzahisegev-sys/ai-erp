@@ -3,7 +3,7 @@
   "name": "WF1 - אימות מסמכי מס והכנסה לתור הפקה",
   "nodes": [
     {
-      "id": "337c7d0d-0c5d-471d-957a-4820cafc00c9",
+      "id": "7d1d63b6-e764-4aea-a4a0-fba9c13578a8",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "a6457a18-9da4-4eff-836b-10fad1ca6b0c",
+      "id": "7a3da982-259c-4013-98c2-94a6c02425fe",
       "name": "Airtable Trigger",
       "type": "n8n-nodes-base.airtableTrigger",
       "typeVersion": 1,
@@ -59,7 +59,7 @@
       }
     },
     {
-      "id": "a21c74c4-71ce-4d18-8ccf-31f9cf031795",
+      "id": "4139f3a2-bfd0-4c1c-87c7-94c95454ecfe",
       "name": "Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -77,7 +77,7 @@
           },
           "conditions": [
             {
-              "id": "46a19671-9ec1-4d6d-8347-3f9d5a718353",
+              "id": "ea2d6591-63ac-45b8-b952-14070ea79148",
               "leftValue": "={{ $json.fields.Amount }}",
               "operator": {
                 "type": "number",
@@ -86,7 +86,7 @@
               "rightValue": 0
             },
             {
-              "id": "e2686e17-4f56-4f1d-a4ff-3beefce7a0c0",
+              "id": "74e30f05-bc78-45ca-bdd2-80fd422d79e3",
               "leftValue": "={{ $json.fields.CustomerId }}",
               "operator": {
                 "type": "string",
@@ -102,7 +102,7 @@
       }
     },
     {
-      "id": "24b27327-62da-47ad-a47b-2161a18a577c",
+      "id": "8003044e-6fbb-4e9c-9c25-7dc99bc4dce9",
       "name": "Calculate VAT",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -114,25 +114,25 @@
         "assignments": {
           "assignments": [
             {
-              "id": "1f73f6d7-fa40-4ee3-95b1-944921a50ea7",
+              "id": "bec1c2e2-614c-4cf0-bccd-f2c03e1bcfb6",
               "name": "id",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "16693875-2e08-4470-9036-b24b23d151cd",
+              "id": "695081a9-0879-4eba-be01-ecb82a7e71fb",
               "name": "VatAmount",
               "value": "={{ Math.round($json.fields.Amount * 0.18 * 100) / 100 }}",
               "type": "number"
             },
             {
-              "id": "6a058283-2cbf-45a7-962b-bfe3eeb5350c",
+              "id": "c11af7b2-6bf1-4bed-8949-68d7afb5b24f",
               "name": "Total",
               "value": "={{ Math.round($json.fields.Amount * 1.18 * 100) / 100 }}",
               "type": "number"
             },
             {
-              "id": "d5a8cb6d-677c-439e-a0c9-abdd592b7e12",
+              "id": "e6163f26-dab8-4740-916a-286116e23e9b",
               "name": "Status",
               "value": "Queued",
               "type": "string"
@@ -143,7 +143,7 @@
       }
     },
     {
-      "id": "377f0508-9db8-427b-be6b-bf052b096b47",
+      "id": "6ccaed59-d56b-40e9-8d58-3718e7df2755",
       "name": "Queue Invoice",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -234,7 +234,7 @@
       }
     },
     {
-      "id": "dd643079-02b3-41fc-aada-4e1acaf39048",
+      "id": "983886ae-4314-492a-8ebc-1918f5d550df",
       "name": "Mark Invalid",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,

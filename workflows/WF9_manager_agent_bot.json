@@ -3,7 +3,7 @@
   "name": "WF9 - סוכן המנהל (טלגרם)",
   "nodes": [
     {
-      "id": "0deff4dd-5295-4266-b63e-a469b37faa76",
+      "id": "d5b3965e-1977-414c-b990-5db88ee22f48",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "2b80c81a-2f62-4a7c-a17d-322489edc051",
+      "id": "c191068a-02d2-41df-ab72-0c1d04dfb10f",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -39,10 +39,10 @@
           "name": "Telegram Manager"
         }
       },
-      "webhookId": "ca87b591-244d-499c-acb1-de201977ab0c"
+      "webhookId": "d9391d66-4746-4a5f-ab36-305c366cb13f"
     },
     {
-      "id": "bed4526f-5300-4055-a4b7-371c860f903d",
+      "id": "6ce2e915-083c-4460-b401-16e6900b38c8",
       "name": "Owner?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -60,7 +60,7 @@
           },
           "conditions": [
             {
-              "id": "40ba6e13-031a-4996-b746-45386d3ce0bf",
+              "id": "cc2785d3-40f4-4a1c-89a1-7a1b65574751",
               "leftValue": "={{ String($json.message.chat.id) }}",
               "operator": {
                 "type": "string",
@@ -76,7 +76,7 @@
       }
     },
     {
-      "id": "4e085433-3c71-4978-a71c-9a402067232a",
+      "id": "f05925b8-39e8-4d4b-8da8-5f53df742e2a",
       "name": "Get Invoices",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -118,7 +118,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "0db83a2f-89c4-4c2d-96ba-1f05e3dc8418",
+      "id": "0202e02e-3584-4af7-b05d-1dad48947ded",
       "name": "Totals by Status",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -144,7 +144,7 @@
       }
     },
     {
-      "id": "009c6d92-1f77-4a2f-b430-5cd33e6587de",
+      "id": "7f1c5054-662c-4717-a411-798ba514a076",
       "name": "Aggregate",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
@@ -159,7 +159,7 @@
       }
     },
     {
-      "id": "96e5272b-2de3-4f13-bf43-ab55a352de24",
+      "id": "4dff7d48-c52a-461b-ad57-9980c8b63cc1",
       "name": "Manager Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -176,7 +176,7 @@
       }
     },
     {
-      "id": "63699a66-6ca3-42ae-acbf-e5d4300bb04e",
+      "id": "a62a71a9-a6d5-4c3f-ab11-165b73224511",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -200,7 +200,7 @@
       }
     },
     {
-      "id": "05c6bcf2-5b59-485b-9a5f-435d2ca0e9ad",
+      "id": "ec20a303-1280-442c-addd-9ae43cf7bd79",
       "name": "Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -223,7 +223,7 @@
       }
     },
     {
-      "id": "fdec093d-d0ac-487c-a866-f9400c33844d",
+      "id": "39c2078b-1ad4-4158-8964-37f97e6cd9e2",
       "name": "Not Allowed",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,

@@ -3,7 +3,7 @@
   "name": "WF8 - הפקת מסמך חשבונית והעלאה לדרייב",
   "nodes": [
     {
-      "id": "f26aaf71-3da2-4f92-ad32-b52d651d85fa",
+      "id": "9b92119f-4f83-43b7-a668-c47d5e9eebc6",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "ad181135-11ff-4a2e-875c-41a09edb30e8",
+      "id": "ccc1a4ed-6596-4b3f-840c-19ccbf8e0041",
       "name": "Every Minute",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -39,7 +39,7 @@
       }
     },
     {
-      "id": "50bcfcd2-66c9-4d98-b3ef-cf25ec912abc",
+      "id": "7be45b7a-c947-442c-b1b3-5d3eaaa7d81f",
       "name": "Get Queued Invoice",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "4e397233-6282-42f4-b70b-accf3266fbb3",
+      "id": "6b712252-a22c-41df-ac7b-890429ef299f",
       "name": "Invoices Up To This One",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -120,7 +120,7 @@
       }
     },
     {
-      "id": "0f9e44cb-577f-44ad-bdbd-d81e123650d5",
+      "id": "88909b33-8e4d-4f77-89fd-a89a02c8d8ee",
       "name": "Running Number",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -141,7 +141,7 @@
       }
     },
     {
-      "id": "f87a13f0-12ad-40d2-97fc-f347fbcfe553",
+      "id": "549706f2-e64e-4d01-87fb-b3eff0ef34b9",
       "name": "בניית HTML",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -153,7 +153,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "39cb55f0-0b43-48d4-a717-cd72b071d64f",
+              "id": "2500f505-99a1-4d99-84cf-1301a5c06ec2",
               "name": "invoiceNumber",
               "value": "=INV-{{ 1000 + $json.count_id }}",
               "type": "string"
@@ -164,7 +164,7 @@
       }
     },
     {
-      "id": "204ea9d1-42f8-4109-a6da-cfe55d1d7eff",
+      "id": "5a9e8131-be4e-475b-bd95-b93fd11f1b48",
       "name": "HTML Body",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -176,7 +176,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "d6d082ae-9104-495b-819a-1e4fa6c23239",
+              "id": "4cb3375d-9085-4aff-8253-b32d416d20ef",
               "name": "html",
               "value": "=<!DOCTYPE html>\n<html lang=\"he\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>{{ $json.invoiceNumber }}</title>\n<style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;color:#222}\nh1{margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}\ntd,th{border:1px solid #ccc;padding:8px;text-align:right}.total{font-weight:bold;font-size:1.2em}</style></head>\n<body>\n<h1>ציוד מגן לכל</h1><p>עוסק מורשה 000000000 · רחוב הדוגמה 1, תל אביב</p>\n<h2>חשבונית מס / קבלה {{ $json.invoiceNumber }}</h2>\n<p>תאריך: {{ $now.setZone('Asia/Jerusalem').toFormat('dd/MM/yyyy') }}<br>לקוח: {{ $('Get Queued Invoice').first().json.CustomerId }}</p>\n<table>\n<tr><th>תיאור</th><th>סכום (₪)</th></tr>\n<tr><td>סכום לפני מע\"מ</td><td>{{ Number($('Get Queued Invoice').first().json.Amount).toFixed(2) }}</td></tr>\n<tr><td>מע\"מ 18%</td><td>{{ Number($('Get Queued Invoice').first().json.VatAmount).toFixed(2) }}</td></tr>\n<tr class=\"total\"><td>סה\"כ לתשלום</td><td>{{ Number($('Get Queued Invoice').first().json.Total).toFixed(2) }}</td></tr>\n</table>\n<p>מסמך זה הופק אוטומטית.</p>\n</body></html>",
               "type": "string"
@@ -188,7 +188,7 @@
       }
     },
     {
-      "id": "a58ed395-04a4-4a84-9605-9b6b792e5166",
+      "id": "6dcea06f-ea09-44ab-8831-80d63b79d1fa",
       "name": "Encode",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -200,7 +200,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5ae38e17-ebd5-4170-a339-3d8d947adbac",
+              "id": "579b170d-8d2f-447b-884f-0afe2f86344f",
               "name": "fileBase64",
               "value": "={{ $json.html.base64Encode() }}",
               "type": "string"
@@ -212,7 +212,7 @@
       }
     },
     {
-      "id": "edae9a16-25a2-4485-b4fc-ef08265a4c39",
+      "id": "3ad4a7cd-bab9-4ad6-b40c-53166ccd2be2",
       "name": "Convert to File",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
@@ -231,7 +231,7 @@
       }
     },
     {
-      "id": "6db2b917-6cc5-49c3-937b-14070b2b8f5b",
+      "id": "30e1eb5c-0769-4ab4-9d86-98efadc657aa",
       "name": "Upload to Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
@@ -265,7 +265,7 @@
       }
     },
     {
-      "id": "814f0b58-145f-461e-8395-41a79cd6478c",
+      "id": "33883f92-c50e-4141-93ab-614741a98f42",
       "name": "Save Link",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,

@@ -3,7 +3,7 @@
   "name": "WF5 - סוכן שירות לקוחות (טלגרם)",
   "nodes": [
     {
-      "id": "5e479e39-45a6-4396-b955-1d5f49ba5ad4",
+      "id": "cd422d3f-de1b-4e80-a7f3-4f7deb0a4744",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "8c73e7b9-2e99-40c3-97b3-82bad8c5381f",
+      "id": "93dbb7f3-6663-4836-be8f-09322608c406",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -39,10 +39,10 @@
           "name": "Telegram customers"
         }
       },
-      "webhookId": "77fc7cb4-4f63-479d-b150-10eeeeb53c17"
+      "webhookId": "0c2cfa00-d4d0-4f1c-b2e2-46e742635e0e"
     },
     {
-      "id": "ae443a45-17fd-4806-8df9-218195a92975",
+      "id": "c88aba0c-dd16-413e-b586-154f5bca3aa5",
       "name": "Customer Service Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -59,7 +59,7 @@
       }
     },
     {
-      "id": "b96ba423-1d07-4a0b-a846-3dc7c94178c7",
+      "id": "db6d5603-0d8a-4377-9bef-ea439d5b633c",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -83,7 +83,7 @@
       }
     },
     {
-      "id": "f337f729-94b6-49be-b6d0-44f5382b4bf8",
+      "id": "d4fefdaa-59b2-4c2e-a7df-09e67bc0eab8",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -105,7 +105,7 @@
       }
     },
     {
-      "id": "aeac4f80-8bc7-4694-9dcc-34a950525dda",
+      "id": "afe163e5-feed-4487-b70a-7e05af02254f",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -132,7 +132,7 @@
       }
     },
     {
-      "id": "b92e0535-ad5f-4711-8d0d-507e54c8f507",
+      "id": "398ebd90-0cf4-4f6d-80be-24c31762a374",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -152,7 +152,7 @@
       }
     },
     {
-      "id": "c818f3e2-10f0-4b75-ba21-12bd3ba3ca8d",
+      "id": "bf14fa52-bfb5-46ef-934d-cd0e5acdcd44",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -179,7 +179,7 @@
       }
     },
     {
-      "id": "1be3ce36-d108-4312-8cc6-717a9cf38b5e",
+      "id": "063f740b-f8d6-44be-866b-c88c9056fd82",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -199,7 +199,7 @@
       }
     },
     {
-      "id": "1201dd40-7a4a-42d1-8c55-39a60f7fa281",
+      "id": "793ea9d0-0f57-43fe-935e-3df506d58e0b",
       "name": "Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,

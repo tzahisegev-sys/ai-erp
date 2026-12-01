@@ -23,6 +23,8 @@ CRED = {
     "drive": {"googleDriveOAuth2Api": {"id": "P9J6UPZBpHpwNiuk", "name": "Google Drive account"}},
     "qdrant": {"qdrantApi": {"id": "eicLySXHGOCD4QVT", "name": "Qdrant AI-ERP"}},
     "postgres": {"postgres": {"id": "22xxnQ4LYpnePCmn", "name": "Postgres account"}},
+    # Header Auth for the app webhook (WF13): header X-ERP-Key, value known only to n8n and the owner's browser
+    "app_key": {"httpHeaderAuth": {"id": "AFzNL2uvxD3SIwWk", "name": "ERP App Key"}},
 }
 # Qdrant Cloud cluster endpoint (not a secret; the API key lives in the n8n credential)
 QDRANT_URL = "https://e6161691-1afd-45a9-8bf0-e46ebfe9c522.eu-west-1-0.aws.cloud.qdrant.io:6333"
@@ -494,10 +496,11 @@ w = WF("ERPwf13AppHook01", "WF13 - Webhook לאפליקציה",
        "## WF13 · Webhook לאפליקציה\nPOST עם JSON: `{ action, table, payload }`.\n"
        "action: chat (עם message) · list · create · update (payload.id).\n"
        "טבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\n"
-       "את ה-Production URL שומרים כ-secret באפליקציה.\n\n**צריך:** Airtable, OpenAI.")
+       "מוגן ב-Header Auth: כל בקשה חייבת לשלוח X-ERP-Key (credential \"ERP App Key\").\n"
+       "את ה-URL ואת המפתח שומרים רק בדפדפן של בעל העסק.\n\n**צריך:** Airtable, OpenAI, ERP App Key.")
 w.add("Webhook", "n8n-nodes-base.webhook", 2, {
-    "httpMethod": "POST", "path": "erp", "responseMode": "responseNode",
-    "options": {"allowedOrigins": "*"}}, webhookId=uid())
+    "httpMethod": "POST", "path": "erp", "responseMode": "responseNode", "authentication": "headerAuth",
+    "options": {"allowedOrigins": "*"}}, webhookId=uid(), cred="app_key")
 w.add("Allowed?", "n8n-nodes-base.if", 2.2, if_params([
     cond("={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
          "boolean", "true")]))

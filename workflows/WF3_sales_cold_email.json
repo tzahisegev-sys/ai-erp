@@ -3,7 +3,7 @@
   "name": "WF3 - סוכן מכירות: מיילים קרים",
   "nodes": [
     {
-      "id": "5a30ec89-b502-4f16-8258-76f7750ae95a",
+      "id": "14aadec2-2b20-4489-86f1-e7ff436ae6dc",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "c8ae5e97-edba-45f2-8def-15df15888bbc",
+      "id": "272994cf-0f20-4a2c-9841-f69c506ec857",
       "name": "Every 3 Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -39,7 +39,7 @@
       }
     },
     {
-      "id": "d082cfd2-9782-45e7-a3f4-dab716ae51d5",
+      "id": "9d479729-ef19-485f-bb98-43c79a817278",
       "name": "Find New Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "a43682a8-d71b-4e32-bb9e-b065862f6b0a",
+      "id": "5be06d94-ca51-4b28-817a-1f2f82806cd0",
       "name": "Sales Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -99,7 +99,7 @@
       }
     },
     {
-      "id": "b0ff8982-1cba-43c0-9146-0454b52f2644",
+      "id": "bb426cec-5e96-45b1-a31a-7cb2cf0007c6",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -123,7 +123,7 @@
       }
     },
     {
-      "id": "e745691a-9157-44e4-9003-dd4368fc5503",
+      "id": "51bde275-d82a-4c8b-b0f7-732340558067",
       "name": "Send Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -150,7 +150,7 @@
       }
     },
     {
-      "id": "3db49f63-20d2-4e2c-9eed-4448b79363b9",
+      "id": "86fa73a2-be0a-45c8-92b3-f65607aa3cab",
       "name": "Mark Contacted",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,

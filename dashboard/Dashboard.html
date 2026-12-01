@@ -353,8 +353,12 @@
 <!-- settings -->
 <dialog id="settings">
   <div class="dlg-head"><h3>חיבור ל-n8n</h3>
-    <p>הדבק את כתובת ה-Production של ה-Webhook מ-WF13 (מסתיימת ב-<code>/webhook/erp</code>). הכתובת נשמרת רק בדפדפן הזה ולא בקובץ, כדי שלא תדלוף אם הקובץ יעלה ל-GitHub. כל קריאה וכתיבה עוברות דרך n8n, ומפתח ה-Airtable לא נמצא באפליקציה.</p></div>
-  <div class="dlg-body"><input id="urlInput" type="url" placeholder="https://.../webhook/erp" autocomplete="off"></div>
+    <p>הדבק את כתובת ה-Production של ה-Webhook מ-WF13 (מסתיימת ב-<code>/webhook/erp</code>). הכתובת והמפתח נשמרים רק בדפדפן הזה ולא בקובץ, כדי שלא תדלוף אם הקובץ יעלה ל-GitHub. כל קריאה וכתיבה עוברות דרך n8n, ומפתח ה-Airtable לא נמצא באפליקציה.</p></div>
+  <div class="dlg-body">
+    <div class="field"><label for="urlInput">כתובת ה-Webhook</label><input id="urlInput" type="url" placeholder="https://.../webhook/erp" autocomplete="off"></div>
+    <div class="field"><label for="keyInput">מפתח גישה (X-ERP-Key)</label><input id="keyInput" type="password" placeholder="המפתח שהוגדר ב-n8n" autocomplete="off" dir="ltr">
+      <span class="fhint">אותו ערך שהוגדר ב-credential של Header Auth ב-n8n. נשמר רק בדפדפן הזה.</span></div>
+  </div>
   <div class="dlg-actions">
     <button class="btn primary" id="saveUrl">שמור וטען</button>
     <button class="btn" id="demoBtn">הצג נתוני דוגמה</button>
@@ -366,7 +370,7 @@
 
 <script>
 (() => {
-  const LS_KEY = 'erp.webhookUrl', CHAT_KEY = 'erp.chat';
+  const LS_KEY = 'erp.webhookUrl', KEY_KEY = 'erp.appKey', CHAT_KEY = 'erp.chat';
   const $ = id => document.getElementById(id);
   let demo = new URLSearchParams(location.search).has('demo');
 
@@ -562,7 +566,11 @@
   const webhook = () => localStorage.getItem(LS_KEY);
 
   async function call(body) {
-    const r = await fetch(webhook(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const headers = { 'Content-Type': 'application/json' };
+    const key = localStorage.getItem(KEY_KEY);
+    if (key) headers['X-ERP-Key'] = key;
+    const r = await fetch(webhook(), { method: 'POST', headers, body: JSON.stringify(body) });
+    if (r.status === 401 || r.status === 403) throw new Error('מפתח הגישה חסר או שגוי – עדכן אותו בהגדרות החיבור');
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok || (j && j.ok === false)) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
     return j || {};
@@ -1074,13 +1082,16 @@
 
   // ---------------- settings ----------------
   const dlg = $('settings');
-  function openSettings() { $('urlInput').value = webhook() || ''; if (!dlg.open) dlg.showModal(); }
+  function openSettings() { $('urlInput').value = webhook() || ''; $('keyInput').value = localStorage.getItem(KEY_KEY) || ''; if (!dlg.open) dlg.showModal(); }
   $('settingsBtn').onclick = openSettings;
   $('closeSettings').onclick = () => dlg.close();
   $('saveUrl').onclick = () => {
     const v = $('urlInput').value.trim();
     if (!/^https:\/\/.+\/webhook\/.+/.test(v)) { $('urlInput').focus(); $('urlInput').style.borderColor = 'var(--critical)'; return; }
-    localStorage.setItem(LS_KEY, v); demo = false; demoCache = null;
+    localStorage.setItem(LS_KEY, v);
+    const k = $('keyInput').value.trim();
+    if (k) localStorage.setItem(KEY_KEY, k); else localStorage.removeItem(KEY_KEY);
+    demo = false; demoCache = null;
     Object.keys(cache).forEach(k => delete cache[k]); dlg.close(); showView(curView, true);
   };
   $('demoBtn').onclick = () => { demo = true; Object.keys(cache).forEach(k => delete cache[k]); dlg.close(); showView(curView, true); };
