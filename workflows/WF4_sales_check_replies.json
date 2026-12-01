@@ -3,7 +3,7 @@
   "name": "WF4 - סוכן מכירות: בדיקת תשובות",
   "nodes": [
     {
-      "id": "5fec280e-2ce7-4091-bca7-9d46e046cf0e",
+      "id": "4c05ce0f-0ab5-443f-8d44-2960e6ac5494",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF4 · בדיקת תשובות\nכל 30 דקות Gmail בודק מיילים חדשים שלא נקראו.\nאם השולח הוא ליד בסטטוס Contacted → Status=Replied.\n\n**צריך:** Gmail, Airtable.",
+        "content": "## WF4 · בדיקת תשובות\nכל 30 דקות Gmail בודק מיילים חדשים ב-Inbox (גם כאלה שכבר נקראו).\nמדלג על מענים אוטומטיים, החזרות דואר ו-noreply. אם השולח הוא ליד בסטטוס Contacted → Status=Replied.\nכתובת השולח נבדקת מול תבנית של אימייל לפני שהיא נכנסת לנוסחת Airtable.\n\n**צריך:** Gmail, Airtable.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "f6abebac-25d7-4815-ad65-5e1052bd1d2b",
+      "id": "15b2ea71-7cba-4e83-854e-d328a869af48",
       "name": "Gmail Trigger",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -39,7 +39,6 @@
         },
         "simple": true,
         "filters": {
-          "readStatus": "unread",
           "q": "in:inbox"
         },
         "options": {}
@@ -52,7 +51,7 @@
       }
     },
     {
-      "id": "a99d7d1c-97de-4290-9dd6-6925d6e401f5",
+      "id": "531c9a66-c915-4465-a0dd-adb8e92c44e8",
       "name": "Sender Email",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -64,16 +63,22 @@
         "assignments": {
           "assignments": [
             {
-              "id": "8f3a6a0c-dbdd-4e68-9a1a-09e19cfc08c0",
+              "id": "79b6963b-7284-4727-8bea-4e7746e727d9",
               "name": "senderEmail",
               "value": "={{ (($json.From || '').match(/<([^>]+)>/) || [null, $json.From || ''])[1].trim().toLowerCase() }}",
               "type": "string"
             },
             {
-              "id": "22ad3bf6-674d-470c-9a9c-4d49eec21991",
+              "id": "dd9a8a40-12ef-460c-ba91-4a10ca36600a",
               "name": "subject",
               "value": "={{ $json.Subject }}",
               "type": "string"
+            },
+            {
+              "id": "677586ef-b1e4-49f9-b882-14347d067bf6",
+              "name": "real",
+              "value": "={{ /^[^\\s@'\\\\]+@[^\\s@'\\\\]+\\.[^\\s@'\\\\]{2,}$/.test((($json.From || '').match(/<([^>]+)>/) || [null, $json.From || ''])[1].trim().toLowerCase()) && !/(mailer-daemon|postmaster|no-?reply)/i.test((($json.From || '').match(/<([^>]+)>/) || [null, $json.From || ''])[1].trim().toLowerCase()) && !/^(automatic reply|auto.?reply|out of office|מענה אוטומטי|תשובה אוטומטית|undeliverable|delivery status notification|mail delivery)/i.test($json.Subject || '') }}",
+              "type": "boolean"
             }
           ]
         },
@@ -81,12 +86,46 @@
       }
     },
     {
-      "id": "8b778645-946d-43e8-87bb-daed2d97688c",
+      "id": "d2063309-5fcc-40da-80f9-c88cac639cfe",
+      "name": "Real Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "17c3c144-d57e-482f-ae8a-cc4378fccd53",
+              "leftValue": "={{ $json.real }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "554b4984-90b7-4cf1-8899-2a431bdd4fab",
       "name": "Find Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        480,
+        720,
         0
       ],
       "parameters": {
@@ -115,12 +154,12 @@
       }
     },
     {
-      "id": "2a4dbcb1-d192-4457-84af-5b7af4de74ef",
+      "id": "dad3e0f3-b8db-4963-adad-ae49152071b7",
       "name": "Mark Replied",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        720,
+        960,
         0
       ],
       "parameters": {
@@ -195,6 +234,17 @@
       ]
     },
     "Sender Email": {
+      "main": [
+        [
+          {
+            "node": "Real Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Real Reply?": {
       "main": [
         [
           {

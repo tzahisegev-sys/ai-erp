@@ -3,7 +3,7 @@
   "name": "WF3 - סוכן מכירות: מיילים קרים",
   "nodes": [
     {
-      "id": "959f3cc7-c9dc-4837-a677-6dd9c1fb0496",
+      "id": "0243fe16-ea63-49b3-9fb2-1107656f41d1",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "92bac647-aa83-4d1d-929c-5b911c7761bd",
+      "id": "6b4294e2-56f5-415b-844c-268417c82cf3",
       "name": "Every 3 Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -39,7 +39,7 @@
       }
     },
     {
-      "id": "96802b54-0143-4e37-a5f5-0d23446f742b",
+      "id": "92b8f4d1-a7ec-43a7-8e17-3a239dc1480a",
       "name": "Find New Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "5523bac3-524d-4f06-b26c-d26ee77d8270",
+      "id": "d519435f-c045-4485-b117-0f55f3eaca98",
       "name": "Claim Lead",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -149,7 +149,7 @@
       }
     },
     {
-      "id": "db121b66-8e5c-4997-81ab-cd618ff0680b",
+      "id": "3f917237-e561-43c2-ad2f-8ea27e54b6b7",
       "name": "Sales Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -163,10 +163,13 @@
         "options": {
           "systemMessage": "אתה איש מכירות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה (הגנת נשימה, הגנת שמיעה, ציוד לריתוך, פנסים מקצועיים, סופגי נוזלים ושילוט) שמוכרת בעיקר לעסקים ולמפעלים.\nכתוב מייל קצר (עד 120 מילים), אדיב ולא לוחץ, בעברית, שפונה לליד בשמו, מציג את העסק במשפט, מציע הנחת היכרות של 10% להזמנה ראשונה ומזמין להשיב למייל.\nהחזר רק את גוף המייל, בלי שורת נושא ובלי הסברים."
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
     },
     {
-      "id": "b9b15d83-7076-403e-b636-561d056640f8",
+      "id": "acc5a179-f8c1-4fb2-9fe2-71fd8f511014",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -190,7 +193,7 @@
       }
     },
     {
-      "id": "8ac77ef0-2e0a-4866-8207-6c42311e2d20",
+      "id": "918b733a-0288-46b5-a933-b5d5618b79fd",
       "name": "Send Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -218,7 +221,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "102d940f-ecf7-4d93-9e93-5e8e49bbb1e9",
+      "id": "98f27bff-6a02-4219-b99b-8eeccf125025",
       "name": "Mark Contacted",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -288,7 +291,7 @@
       "waitBetweenTries": 5000
     },
     {
-      "id": "91a7777c-5c1d-455c-a985-16e847197cba",
+      "id": "da5a997f-41dd-42a0-8187-6102a49f26c0",
       "name": "Mark Lead Error",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -355,7 +358,7 @@
       }
     },
     {
-      "id": "417fb01c-faaa-4df8-a39c-dd8b67e5fbce",
+      "id": "035fdc00-9077-46f8-8eea-08e2e8e52b1a",
       "name": "Stop: Send Failed",
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,

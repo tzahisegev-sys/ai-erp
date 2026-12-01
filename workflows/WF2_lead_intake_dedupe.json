@@ -3,7 +3,7 @@
   "name": "WF2 - קליטת לידים וסינון כפילויות",
   "nodes": [
     {
-      "id": "5e15a819-ac74-45f0-9ad5-2b48516594e3",
+      "id": "97aaf495-15c0-4fab-b97c-c700de2b13bc",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF2 · קליטת לידים וסינון כפילויות\nכל דקה בודק לידים חדשים.\nמחפש לידים **אחרים** עם אותו Email, סופר אותם (Summarize)\nואם יש → מסמן את הליד החדש Status=Duplicate (ו-WF3 לא ישלח לו מייל).\n\n**צריך:** Airtable.",
+        "content": "## WF2 · קליטת לידים וסינון כפילויות\nכל דקה בודק לידים חדשים.\nמחפש ליד **מוקדם יותר** עם אותו Email, ואם יש → מסמן את החדש Status=Duplicate (ו-WF3 לא ישלח לו מייל).\nכך שני לידים זהים שנכנסו באותה דקה לא מסומנים שניהם כפולים. גרשים במייל מוברחים לפני החיפוש.\n\n**צריך:** Airtable.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "8b5c73a5-977d-45eb-8336-407bb9462259",
+      "id": "b2b639b1-8586-4177-97d1-37594ea2d52a",
       "name": "Airtable Trigger",
       "type": "n8n-nodes-base.airtableTrigger",
       "typeVersion": 1,
@@ -48,7 +48,7 @@
         },
         "triggerField": "Created",
         "additionalFields": {
-          "fields": "Name,Email,Company,Status"
+          "fields": "Name,Email,Company,Status,Created"
         }
       },
       "credentials": {
@@ -59,7 +59,7 @@
       }
     },
     {
-      "id": "2677aeb9-de8c-4c1c-b554-dca4a5616457",
+      "id": "962c4677-937c-49e3-ab6a-dea0688c7428",
       "name": "Lead Fields",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -71,15 +71,21 @@
         "assignments": {
           "assignments": [
             {
-              "id": "1e4e8041-5f04-4d8d-9662-9ea4914b119c",
+              "id": "a2409eaf-f6bf-4f1b-8713-dbcd422f5c5e",
               "name": "id",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "e7c61745-79ab-4ac4-8d20-dde6cc49c429",
-              "name": "Email",
-              "value": "={{ ($json.fields.Email || '').trim().toLowerCase() }}",
+              "id": "6d82f12d-b679-4865-9ed9-b2cc5d87d820",
+              "name": "emailQ",
+              "value": "={{ ($json.fields.Email || '').trim().toLowerCase().replace(/['\\\\]/g, '\\\\$&') }}",
+              "type": "string"
+            },
+            {
+              "id": "661f8ef2-545a-4781-82a5-212705b94034",
+              "name": "created",
+              "value": "={{ $json.fields.Created || $json.createdTime || '' }}",
               "type": "string"
             }
           ]
@@ -88,8 +94,8 @@
       }
     },
     {
-      "id": "5550d261-51a3-43cc-9d5d-4bc7e94d2993",
-      "name": "Find Same Email",
+      "id": "cebfa43f-3c8e-4935-b08e-e419750fff0d",
+      "name": "Find Earlier Same Email",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
@@ -110,7 +116,7 @@
           "mode": "id",
           "value": "tbldYjGulyMMRFkL7"
         },
-        "filterByFormula": "=AND({Email} != '', LOWER({Email}) = '{{ $json.Email }}', RECORD_ID() != '{{ $json.id }}')",
+        "filterByFormula": "=AND({Email} != '', LOWER({Email}) = '{{ $json.emailQ }}', RECORD_ID() != '{{ $json.id }}', IS_BEFORE(CREATED_TIME(), DATETIME_PARSE('{{ $json.created }}')))",
         "returnAll": true,
         "options": {
           "fields": [
@@ -126,7 +132,7 @@
       }
     },
     {
-      "id": "aad23cf4-49a0-4fb1-9258-dcc7ac799db7",
+      "id": "00cff6a8-2adb-4d88-a26a-f531c1b4cfac",
       "name": "Tag New Lead",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -138,13 +144,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5aecfa31-1c5a-46d0-863c-6dfc94d56ac0",
+              "id": "56a02eb2-c537-4696-82a7-e9004ee61f5e",
               "name": "newLeadId",
               "value": "={{ $('Lead Fields').item.json.id }}",
               "type": "string"
             },
             {
-              "id": "99bef396-b52b-44e2-afa9-751650d50d1e",
+              "id": "21cb9f65-c703-4f51-bc99-7cb0b327eea3",
               "name": "matchId",
               "value": "={{ $json.id }}",
               "type": "string"
@@ -155,7 +161,7 @@
       }
     },
     {
-      "id": "1f8c9878-7d4a-41a0-b856-12eb1bbf62b2",
+      "id": "cd22e2ef-592e-49ea-a055-82ba2fe3961d",
       "name": "Count Duplicates",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -177,7 +183,7 @@
       }
     },
     {
-      "id": "fa7cff99-7856-4b62-b6f8-88a89038e8d6",
+      "id": "1ac6fe82-18e9-4362-9597-37d8f318961a",
       "name": "Mark Duplicate",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -260,14 +266,14 @@
       "main": [
         [
           {
-            "node": "Find Same Email",
+            "node": "Find Earlier Same Email",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Find Same Email": {
+    "Find Earlier Same Email": {
       "main": [
         [
           {

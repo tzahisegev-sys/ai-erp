@@ -3,7 +3,7 @@
   "name": "WF13 - Webhook לאפליקציה",
   "nodes": [
     {
-      "id": "83becc9e-aaed-4f03-8ee5-382b548059d7",
+      "id": "52dfa32b-20d4-4738-8438-54d8d6c8180c",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF13 · Webhook לאפליקציה\nPOST עם JSON: `{ action, table, payload }`.\naction: chat (עם message) · list · create · update (payload.id).\nטבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\nמוגן ב-Header Auth: כל בקשה חייבת לשלוח X-ERP-Key (credential \"ERP App Key\").\nמסמכי מס: ביצירה שדות המערכת (מספר, PDF, מע\"מ, סה\"כ, סטטוס) נזרקים. בעדכון מותר רק Status, ורק במעברים:\nError/Processing→Queued (ניסיון חוזר), Issued→Paid, Queued/Error→Invalid. מסמך שהופק לא נערך.\nשגיאה מ-Airtable חוזרת לאפליקציה כ-ok:false עם ההודעה.\nאת ה-URL ואת המפתח שומרים רק בדפדפן של בעל העסק.\n\n**צריך:** Airtable, OpenAI, ERP App Key.",
+        "content": "## WF13 · Webhook לאפליקציה\nPOST עם JSON: `{ action, table, payload }`.\naction: chat (עם message) · list · create · update (payload.id).\nטבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\nמוגן ב-Header Auth: כל בקשה חייבת לשלוח X-ERP-Key (credential \"ERP App Key\").\nמסמכי מס: ביצירה שדות המערכת (מספר, PDF, מע\"מ, סה\"כ, סטטוס) נזרקים. בעדכון מותר רק Status, ורק במעברים:\nError/Processing→Queued (ניסיון חוזר), Issued/PartiallyPaid→Paid, Queued/Error→Invalid. מסמך שהופק לא נערך.\nשגיאה מ-Airtable חוזרת לאפליקציה כ-ok:false עם ההודעה.\nאת ה-URL ואת המפתח שומרים רק בדפדפן של בעל העסק.\n\n**צריך:** Airtable, OpenAI, ERP App Key.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "aef8de6d-9ffe-4644-955f-a859b702c592",
+      "id": "77f06591-e3fe-4842-a32c-e237d9aca0fe",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -33,7 +33,7 @@
         "responseMode": "responseNode",
         "authentication": "headerAuth",
         "options": {
-          "allowedOrigins": "*"
+          "allowedOrigins": "https://tzahisegev-sys.github.io,http://localhost:8765"
         }
       },
       "credentials": {
@@ -42,10 +42,10 @@
           "name": "ERP App Key"
         }
       },
-      "webhookId": "1ade6530-461e-4aed-aa0c-2ce4927a0257"
+      "webhookId": "94e28dbc-c4d2-448c-8dbc-ef7719efba5b"
     },
     {
-      "id": "cdfa4d5d-c34e-4404-a80b-0168395a6f11",
+      "id": "c4ccd463-9731-42bc-a166-2d98481ad44b",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -63,7 +63,7 @@
           },
           "conditions": [
             {
-              "id": "fcc39680-8b00-4499-a3a3-baae2af9b95b",
+              "id": "1479ea5e-ac20-4450-b6ee-f41b58ffe63d",
               "leftValue": "={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
               "operator": {
                 "type": "boolean",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "d1a2af04-8a0d-4fbb-832e-bf73154034ef",
+      "id": "d00dce3a-0067-461a-b193-27a1f63e4149",
       "name": "Route Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -100,7 +100,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "8cfff9da-2a38-449f-82b3-223b9b84f854",
+                    "id": "cc075dc8-ac20-4ddf-b63e-fb26165e20d8",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -124,7 +124,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "a26dffcc-729b-4e34-b804-a89280b29849",
+                    "id": "efecc1a3-2345-481c-bc54-1d79bef6ae24",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -148,7 +148,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "c12510a9-65ed-424a-97ad-46c4a6022bcf",
+                    "id": "66b01615-5be4-44f2-b799-19cca13bd02f",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -172,7 +172,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "0a5b4180-fa76-460a-9419-296b284e61a8",
+                    "id": "d2321c1b-a229-4a1e-acde-f5c0029e17ca",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -195,7 +195,7 @@
       }
     },
     {
-      "id": "047084f3-029b-4a7e-aabb-698ed4058508",
+      "id": "60986075-dc7c-4219-8ced-439b54464938",
       "name": "App Chat Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -209,10 +209,14 @@
         "options": {
           "systemMessage": "אתה העוזר של בעל העסק \"ציוד מגן לכל\" בתוך אפליקציית הניהול. ענה בעברית ובקצרה.\nלשאלות על מדיניות השתמש ב-policy_search ולשאלות על מוצרים ב-products_search. אל תמציא נתונים.\nאין לך כלים לבצע פעולות או לכתוב לטבלאות – אל תציע לבצע שום פעולה (שליחת קישור, פתיחת בקשה, הזמנה) ואל תסיים בשאלה \"תרצה ש...\". ליצירה או עדכון של רשומות הפנה לטפסים באפליקציה."
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "5ad9dca0-dd2d-44a1-977e-5b6780b75982",
+      "id": "cf822d54-9019-4e59-b269-466060178e78",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -236,7 +240,7 @@
       }
     },
     {
-      "id": "1fbffcd2-67a0-4a08-8bfe-4041c6ec2bf6",
+      "id": "47cd809f-8992-4938-9b2c-3bc5cd0f22d8",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -258,7 +262,7 @@
       }
     },
     {
-      "id": "589d5c71-0d5d-44ad-a9ad-61a0ae31686b",
+      "id": "2be7d1c5-f1c1-4ab9-9133-db5a106e4863",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -285,7 +289,7 @@
       }
     },
     {
-      "id": "dc9f6046-f034-4238-af6b-8357ed15ad42",
+      "id": "515fa4f0-b7c9-4b74-a48a-a7fc8601b21c",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -305,7 +309,7 @@
       }
     },
     {
-      "id": "41b55cc4-713a-408c-a1db-cbe3d32ee311",
+      "id": "91ceb8fc-f62a-4540-b1cb-450a53a42d81",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -332,7 +336,7 @@
       }
     },
     {
-      "id": "cc631857-0bbb-4efc-ab57-72278e4be1fd",
+      "id": "58b3344b-a28c-4027-bc7f-d195c3e547e2",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -352,7 +356,7 @@
       }
     },
     {
-      "id": "48c903a8-2230-4357-b595-76ca77e257c5",
+      "id": "14ab0b42-2e95-43b0-83be-78b4331b3382",
       "name": "Respond Chat",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -367,7 +371,7 @@
       }
     },
     {
-      "id": "e0b5bef8-bd1e-4d5e-a611-56ce78346a9c",
+      "id": "89a82c56-8a15-4ed6-9179-82e454db4e46",
       "name": "List Records",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -418,7 +422,7 @@
       }
     },
     {
-      "id": "ea49dae8-0287-4fdf-aaa3-b92e6f92a693",
+      "id": "1fb637a5-6fdb-48e7-ae52-30f0bea77e74",
       "name": "Create Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -445,7 +449,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "002af8a0-4e1f-49ed-9f74-8e92157a0e62",
+      "id": "19cce1cc-c52f-4421-8d67-13d85b51546f",
       "name": "Update Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -472,7 +476,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "5625484b-f3ff-452a-82ac-f73e99c1d368",
+      "id": "d5043f85-e3f5-4c3c-99e0-86fc9e37deb2",
       "name": "Invoice?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -490,7 +494,7 @@
           },
           "conditions": [
             {
-              "id": "12843270-d10f-4976-8b05-5b5fd7e1b198",
+              "id": "860599b3-16b1-44a6-b4e8-1c03b1c8a9d7",
               "leftValue": "={{ $json.body.table }}",
               "operator": {
                 "type": "string",
@@ -506,7 +510,7 @@
       }
     },
     {
-      "id": "95370937-3601-458c-84dd-cd75c8b384d3",
+      "id": "90149636-f707-4d7b-b10a-538e0dca145c",
       "name": "Get Current",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -530,7 +534,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "3d401e11-9f87-421b-afbf-2207172db3a2",
+      "id": "abf95676-e6ec-4143-bdad-9c687ced57c3",
       "name": "Invoice Rules",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -541,11 +545,11 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Why Code: a status-transition table for tax documents; as IF nodes it would be 6+ nodes.\n// An issued document is a legal record: only its Status may change, and only along these edges.\nconst ALLOWED = { Queued: ['Error', 'Processing'], Paid: ['Issued'], Invalid: ['Queued', 'Error'] };\nconst req = $('Webhook').first().json;\nconst p = req.body.payload || {};\nconst cur = ($json.fields && $json.fields.Status) || '';\nconst extra = Object.keys(p).filter(k => k !== 'id' && k !== 'Status');\nlet error = '';\nif (extra.length) error = 'מסמך מס לא נערך (' + extra.join(', ') + '). לתיקון מפיקים מסמך חדש.';\nelse if ('Status' in p && p.Status !== cur && !(ALLOWED[p.Status] || []).includes(cur))\n  error = 'אי אפשר לשנות סטטוס מ-' + (cur || 'ריק') + ' ל-' + p.Status + '.';\nreturn [{ json: { ok: !error, error } }];"
+        "jsCode": "// Why Code: a status-transition table for tax documents; as IF nodes it would be 6+ nodes.\n// An issued document is a legal record: only its Status may change, and only along these edges.\nconst ALLOWED = { Queued: ['Error', 'Processing'], Paid: ['Issued', 'PartiallyPaid'], Invalid: ['Queued', 'Error'] };\nconst req = $('Webhook').first().json;\nconst p = req.body.payload || {};\nconst cur = ($json.fields && $json.fields.Status) || '';\nconst extra = Object.keys(p).filter(k => k !== 'id' && k !== 'Status');\nlet error = '';\nif (extra.length) error = 'מסמך מס לא נערך (' + extra.join(', ') + '). לתיקון מפיקים מסמך חדש.';\nelse if ('Status' in p && p.Status !== cur && !(ALLOWED[p.Status] || []).includes(cur))\n  error = 'אי אפשר לשנות סטטוס מ-' + (cur || 'ריק') + ' ל-' + p.Status + '.';\nreturn [{ json: { ok: !error, error } }];"
       }
     },
     {
-      "id": "4912532f-0431-4993-a23e-5a4f65385a30",
+      "id": "1c8303b5-ba4b-40ee-94f2-197bfc7a3381",
       "name": "Allowed Change?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -563,7 +567,7 @@
           },
           "conditions": [
             {
-              "id": "4ea3888c-8650-47a9-85e8-c3c7d6792b1d",
+              "id": "c9a43f79-a9d3-4d0c-9693-8150e84b29f2",
               "leftValue": "={{ $json.ok }}",
               "operator": {
                 "type": "boolean",
@@ -579,7 +583,7 @@
       }
     },
     {
-      "id": "99548c4a-6dda-4d89-ab35-0bad47e0655e",
+      "id": "b5a3251f-bef5-4a65-9306-042a911308ee",
       "name": "Respond Rejected",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -596,7 +600,7 @@
       }
     },
     {
-      "id": "16ffc43f-038a-463b-8b2e-a7882f4063f1",
+      "id": "ec412934-9e32-4af8-a947-99a89ae01c67",
       "name": "Respond Airtable Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -613,7 +617,7 @@
       }
     },
     {
-      "id": "ffb8a41a-c76a-4d22-8a27-e26963c3c0d8",
+      "id": "d893c479-4f89-4e34-bcc8-688eeead2c3b",
       "name": "Respond Data",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -628,7 +632,7 @@
       }
     },
     {
-      "id": "ec187b4f-a237-491a-a791-29e0bf777f21",
+      "id": "b38fb754-0e9d-40cf-ac7c-803ed56266dd",
       "name": "Respond Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -641,6 +645,23 @@
         "responseBody": "={{ { ok: false, error: 'unknown action or table' } }}",
         "options": {
           "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "d11b7e83-e08c-44b4-90c0-d8940f880ec7",
+      "name": "Respond Chat Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        -140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'הסוכן לא זמין כרגע, נסו שוב בעוד רגע' } }}",
+        "options": {
+          "responseCode": 503
         }
       }
     }
@@ -850,6 +871,13 @@
         [
           {
             "node": "Respond Chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Chat Error",
             "type": "main",
             "index": 0
           }

@@ -3,7 +3,7 @@
   "name": "WF9 - סוכן המנהל (טלגרם)",
   "nodes": [
     {
-      "id": "74ab52e2-2fc8-41f8-afe3-3bdcb366d645",
+      "id": "e518568c-2f73-4a29-a46a-0c099d5609bf",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF9 · סוכן המנהל\nבוט טלגרם #1, **לבעלים בלבד**: בצומת \"Owner?\" מחליפים OWNER_CHAT_ID ב-Chat ID שלך (@userinfobot).\nהנתונים מחושבים מראש (Summarize לפי Status + Aggregate) והסוכן רק מנסח תשובה. רואה עד 100 חשבוניות.\n\n**צריך:** Telegram Manager, Airtable, OpenAI.",
+        "content": "## WF9 · סוכן המנהל\nבוט טלגרם #1, **לבעלים בלבד**: בצומת \"Owner?\" מחליפים OWNER_CHAT_ID ב-Chat ID שלך (@userinfobot).\nהנתונים מחושבים מראש: **כל** החשבוניות, מסוכמות לפי חודש וסטטוס (Summarize + Aggregate). הסוכן רק מנסח תשובה.\nתקלה בסוכן → הודעת תקלה ו-WF0 מתריע.\n\n**צריך:** Telegram Manager, Airtable, OpenAI.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "97fec114-028f-4e28-bb06-27fea386b867",
+      "id": "6d938c14-bf5c-4962-b658-d944725ed4e4",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -39,10 +39,10 @@
           "name": "Telegram Manager"
         }
       },
-      "webhookId": "38069661-6ab2-49bd-ae8b-7655117ea2c4"
+      "webhookId": "57dabd2b-34cc-40d1-ba92-420fe2899518"
     },
     {
-      "id": "5685b728-7146-4810-845a-952f69c5d1ee",
+      "id": "c7f875bc-3820-4a70-9ea6-24f63a2be6b7",
       "name": "Owner?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -60,7 +60,7 @@
           },
           "conditions": [
             {
-              "id": "d2919515-3bb9-4455-8e6b-fbfe046422ad",
+              "id": "e681862e-ef7d-4baf-8784-bf4db66218c1",
               "leftValue": "={{ String($json.message.chat.id) }}",
               "operator": {
                 "type": "string",
@@ -76,7 +76,7 @@
       }
     },
     {
-      "id": "9e470c48-e91d-437d-9e9a-27bc9253ec9d",
+      "id": "0a394701-16b5-403b-a4c9-d9d12d7aaa87",
       "name": "Get Invoices",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -99,15 +99,15 @@
           "value": "tbl3suFGwdVpeQVtp"
         },
         "filterByFormula": "{DocType} != 'Receipt'",
-        "returnAll": false,
+        "returnAll": true,
         "options": {
           "fields": [
             "InvoiceNumber",
             "Total",
-            "Status"
+            "Status",
+            "Created"
           ]
-        },
-        "limit": 100
+        }
       },
       "credentials": {
         "airtableTokenApi": {
@@ -118,12 +118,36 @@
       "alwaysOutputData": true
     },
     {
-      "id": "7df8fe5a-95b7-46f4-a82d-cc6c8a048325",
-      "name": "Totals by Status",
+      "id": "0cb51991-2620-45a9-879f-b188017fab70",
+      "name": "Month",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8158b049-3389-4b3a-8778-cf732fce1e96",
+              "name": "Month",
+              "value": "={{ String($json.Created || '').slice(0, 7) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "eecfde02-1306-4495-9c9f-26e4185331e1",
+      "name": "Totals by Month and Status",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
       "position": [
-        720,
+        960,
         0
       ],
       "parameters": {
@@ -139,17 +163,17 @@
             }
           ]
         },
-        "fieldsToSplitBy": "Status",
+        "fieldsToSplitBy": "Month,Status",
         "options": {}
       }
     },
     {
-      "id": "6c4d3b6d-0f4e-4046-9a59-42b18917699a",
+      "id": "47f674ae-fe04-4311-b39a-4845d4194634",
       "name": "Aggregate",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        960,
+        1200,
         0
       ],
       "parameters": {
@@ -159,29 +183,33 @@
       }
     },
     {
-      "id": "121b0641-7714-4255-9dca-5b9b2f6101ef",
+      "id": "88aba6b8-f64a-42eb-800a-8eb5c7ba5fe1",
       "name": "Manager Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
       "position": [
-        1200,
+        1440,
         0
       ],
       "parameters": {
         "promptType": "define",
-        "text": "=שאלת הבעלים: {{ $('Telegram Trigger').item.json.message.text }}\n\nנתוני חשבוניות לפי סטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n{{ JSON.stringify($json.stats) }}",
+        "text": "=היום: {{ $now.toFormat('yyyy-MM-dd') }}\nשאלת הבעלים: {{ $('Telegram Trigger').item.json.message.text }}\n\nנתוני חשבוניות לפי חודש (Month = YYYY-MM) וסטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n{{ JSON.stringify($json.stats) }}",
         "options": {
-          "systemMessage": "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\nהשתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Processing = בהפקה, Error = ההפקה נכשלה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Processing + Error + Issued. אם אין נתונים – אמור זאת."
+          "systemMessage": "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\nהשתמש רק בנתונים שקיבלת, וסכם בעצמך חודשים וסטטוסים לפי השאלה. אם שואלים על תקופה שאין עליה נתונים – אמור זאת.\nסטטוסים: Queued = ממתינה להפקה, Processing = בהפקה, Error = ההפקה נכשלה, Issued = הופקה ולא שולמה, PartiallyPaid = שולמה חלקית, Paid = שולמה, Invalid = לא תקינה (לא נספרת).\n\"הכנסות\" = סכום Total של Issued + PartiallyPaid + Paid. \"לא שולם\" = Issued + PartiallyPaid (הופקו ולא שולמו במלואם). Queued + Processing + Error = עוד לא הופקו. אם אין נתונים – אמור זאת."
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "24ea2566-292c-4d3b-b28b-5f485e211829",
+      "id": "ab01511b-05e8-4576-b498-dcd5eed315d3",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1200,
+        1440,
         220
       ],
       "parameters": {
@@ -200,17 +228,17 @@
       }
     },
     {
-      "id": "95bfa54e-f6ce-4031-ba5b-447c3fe0d1e3",
+      "id": "7e7280d5-5906-494f-9ef1-52d8b1719aba",
       "name": "Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1440,
+        1680,
         0
       ],
       "parameters": {
         "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
-        "text": "={{ $json.output }}",
+        "text": "={{ String($json.output || '').length > 4000 ? String($json.output).slice(0, 3990) + '…' : $json.output }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -223,7 +251,44 @@
       }
     },
     {
-      "id": "1c007374-26a6-49cc-8a2e-99afd3b987a2",
+      "id": "83e9e238-29fa-410d-bd11-299837e814f3",
+      "name": "Fallback Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        420
+      ],
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "הסוכן לא זמין כרגע (כנראה תקלה ב-OpenAI). נסה שוב בעוד כמה דקות.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "sstqGkOsuqEr2Zyt",
+          "name": "Telegram Manager"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b24d5262-4c8d-4b01-8e0d-7407f55a200d",
+      "name": "Stop: Agent Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        420
+      ],
+      "parameters": {
+        "errorMessage": "סוכן המנהל לא הצליח לענות. נשלחה הודעת תקלה."
+      }
+    },
+    {
+      "id": "37660671-ddcd-4011-a06e-6740aa89ec0d",
       "name": "Not Allowed",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -291,14 +356,25 @@
       "main": [
         [
           {
-            "node": "Totals by Status",
+            "node": "Month",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Totals by Status": {
+    "Month": {
+      "main": [
+        [
+          {
+            "node": "Totals by Month and Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Totals by Month and Status": {
       "main": [
         [
           {
@@ -325,6 +401,24 @@
         [
           {
             "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Reply": {
+      "main": [
+        [
+          {
+            "node": "Stop: Agent Failed",
             "type": "main",
             "index": 0
           }

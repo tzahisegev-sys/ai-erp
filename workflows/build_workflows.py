@@ -198,10 +198,16 @@ def add_insert(wf, after, key, json_expr):
     wf.link(s, d, kind="ai_textSplitter")
 
 
-def agent(wf, name, text, system, pos=None):
+def agent(wf, name, text, system, pos=None, **extra):
+    # a passing OpenAI hiccup (429/5xx) gets one more try before the run fails
+    extra = {"retryOnFail": True, "maxTries": 2, "waitBetweenTries": 3000, **extra}
     return wf.add(name, "@n8n/n8n-nodes-langchain.agent", 2,
                   {"promptType": "define", "text": text,
-                   "options": {"systemMessage": system}}, pos=pos)
+                   "options": {"systemMessage": system}}, pos=pos, **extra)
+
+
+# Telegram rejects messages over 4096 characters
+TG_TEXT = "={{ String($json.output || '').length > 4000 ? String($json.output).slice(0, 3990) + '…' : $json.output }}"
 
 
 # =====================================================================
@@ -243,19 +249,42 @@ w.save("WF0_error_alerts.json")
 # WF1 - validate tax documents and queue them for production
 # =====================================================================
 w = WF("ERPwf01Invoices1", "WF1 - אימות מסמכי מס והכנסה לתור הפקה",
-       "## WF1 · אימות מסמכי מס\nכל דקה בודק חשבוניות חדשות ב-Airtable (לפי שדה Created).\n"
-       "תקינה (Amount>0 ויש CustomerId) → מחשב מע\"מ 18% ו-Total (בקבלה: בלי מע\"מ), Status=Queued (נכנסת לתור של WF8).\n"
-       "לא תקינה → Status=Invalid.\n\n**צריך:** credential של Airtable.")
-w.add("Airtable Trigger", "n8n-nodes-base.airtableTrigger", 1,
-      airtable_trigger(T_INV, "Amount,CustomerId,Status,InvoiceNumber,DocType"), cred="airtable")
-w.add("Valid?", "n8n-nodes-base.if", 2.2, if_params([
-    cond("={{ $json.fields.Amount }}", "number", "gt", 0),
-    cond("={{ $json.fields.CustomerId }}", "string", "notEmpty")]))
+       "## WF1 · אימות מסמכי מס\nכל דקה לוקח מסמכים **בלי סטטוס** (עד 20 בכל ריצה).\n"
+       "תקין = Amount>0, הלקוח קיים ב-Customers, ובקבלה עם RelatedInvoice: החשבונית קיימת והקבלה לא גבוהה מה-Total שלה.\n"
+       "תקין → מע\"מ 18% ו-Total (בקבלה: בלי מע\"מ), Status=Queued (התור של WF8).\n"
+       "לא תקין → Status=Invalid והתראה בטלגרם עם הסיבה. **לאימות מחדש:** מתקנים ב-Airtable ומרוקנים את Status.\n\n"
+       "**צריך:** Airtable, Telegram Manager.")
+w.add("Every Minute", "n8n-nodes-base.scheduleTrigger", 1.2,
+      {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}})
+w.add("Get New Docs", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_INV, "{Status} = ''", limit=20, sort=("Created", "asc")), cred="airtable")
+w.add("Get Customers", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_CUST, "{CustomerId} != ''", fields=["CustomerId"]), cred="airtable", alwaysOutputData=True, executeOnce=True)
+w.add("Customer List", "n8n-nodes-base.aggregate", 1,
+      {"fieldsToAggregate": {"fieldToAggregate": [{"fieldToAggregate": "CustomerId"}]}, "options": {}})
+w.add("Get Numbered Invoices", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_INV, "AND({InvoiceNumber} != '', {DocType} != 'Receipt')", fields=["InvoiceNumber", "Total"]),
+    cred="airtable", alwaysOutputData=True, executeOnce=True)
+w.add("Invoice List", "n8n-nodes-base.aggregate", 1,
+      {"aggregate": "aggregateAllItemData", "destinationFieldName": "invoices", "options": {}})
+w.add("Back to Docs", "n8n-nodes-base.code", 2, {"mode": "runOnceForAllItems", "language": "javaScript",
+      "jsCode": "// Why Code: one line that returns to the new documents after the two lookups above.\n"
+                "return $('Get New Docs').all();"})
+REASON = ("(() => { const d = $json; const cust = $('Customer List').first().json.CustomerId || [];"
+          " const inv = ($('Invoice List').first().json.invoices || []).find(i => i.InvoiceNumber === d.RelatedInvoice);"
+          " if (!(Number(d.Amount) > 0)) return 'סכום חסר או לא חיובי';"
+          " if (!d.CustomerId) return 'אין לקוח';"
+          " if (!cust.includes(d.CustomerId)) return 'הלקוח ' + d.CustomerId + ' לא קיים ב-Customers';"
+          " if (d.DocType === 'Receipt' && d.RelatedInvoice && !inv) return 'החשבונית ' + d.RelatedInvoice + ' לא קיימת';"
+          " if (d.DocType === 'Receipt' && inv && Number(d.Amount) > Number(inv.Total) + 0.01) return 'הקבלה גבוהה מסכום החשבונית (' + inv.Total + ')';"
+          " return ''; })()")
+w.add("Check", "n8n-nodes-base.set", 3.4, set_fields([("reason", "={{ " + REASON + " }}", "string")], include_other=True))
+w.add("Valid?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.reason }}", "string", "empty")]))
 w.add("Calculate VAT", "n8n-nodes-base.set", 3.4, set_fields([
     ("id", "={{ $json.id }}", "string"),
     # a receipt records a payment that already includes VAT -> no VAT of its own
-    ("VatAmount", "={{ $json.fields.DocType === 'Receipt' ? 0 : Math.round($json.fields.Amount * 0.18 * 100) / 100 }}", "number"),
-    ("Total", "={{ $json.fields.DocType === 'Receipt' ? $json.fields.Amount : Math.round($json.fields.Amount * 1.18 * 100) / 100 }}", "number"),
+    ("VatAmount", "={{ $json.DocType === 'Receipt' ? 0 : Math.round($json.Amount * 0.18 * 100) / 100 }}", "number"),
+    ("Total", "={{ $json.DocType === 'Receipt' ? $json.Amount : Math.round($json.Amount * 1.18 * 100) / 100 }}", "number"),
     ("Status", "Queued", "string")]))
 w.add("Queue Invoice", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_INV, {"id": "={{ $json.id }}", "VatAmount": "={{ $json.VatAmount }}",
@@ -263,26 +292,38 @@ w.add("Queue Invoice", "n8n-nodes-base.airtable", 2.1, airtable_update(
     {"VatAmount": "number", "Total": "number", "Status": "string"}), cred="airtable")
 w.add("Mark Invalid", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_INV, {"id": "={{ $json.id }}", "Status": "Invalid"}, {"Status": "string"}),
-    pos=(480, 200), cred="airtable")
-w.chain("Airtable Trigger", "Valid?")
+    pos=(w.x - 480, 200), cred="airtable")
+w.add("Notify Invalid", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": OWNER_CHAT_ID,
+    "text": "=⚠️ מסמך מס לא תקין ({{ $('Check').item.json.DocType || 'TaxInvoice' }} · {{ $('Check').item.json.CustomerId || 'ללא לקוח' }} · ₪{{ $('Check').item.json.Amount || 0 }})\n"
+            "סיבה: {{ $('Check').item.json.reason }}\nלתיקון: מתקנים ב-Airtable ומרוקנים את Status.",
+    "additionalFields": {"appendAttribution": False}}, pos=(w.x - 240, 200), cred="tg_manager",
+    onError="continueRegularOutput")
+w.chain("Every Minute", "Get New Docs", "Get Customers", "Customer List", "Get Numbered Invoices", "Invoice List",
+        "Back to Docs", "Check", "Valid?")
 w.link("Valid?", "Calculate VAT", out=0)
 w.link("Valid?", "Mark Invalid", out=1)
 w.link("Calculate VAT", "Queue Invoice")
+w.link("Mark Invalid", "Notify Invalid")
 w.save("WF1_invoice_validation.json")
 
 # =====================================================================
 # WF2 - lead intake + duplicate filter
 # =====================================================================
 w = WF("ERPwf02LeadsDup1", "WF2 - קליטת לידים וסינון כפילויות",
-       "## WF2 · קליטת לידים וסינון כפילויות\nכל דקה בודק לידים חדשים.\nמחפש לידים **אחרים** עם אותו Email, סופר אותם (Summarize)\n"
-       "ואם יש → מסמן את הליד החדש Status=Duplicate (ו-WF3 לא ישלח לו מייל).\n\n**צריך:** Airtable.")
+       "## WF2 · קליטת לידים וסינון כפילויות\nכל דקה בודק לידים חדשים.\n"
+       "מחפש ליד **מוקדם יותר** עם אותו Email, ואם יש → מסמן את החדש Status=Duplicate (ו-WF3 לא ישלח לו מייל).\n"
+       "כך שני לידים זהים שנכנסו באותה דקה לא מסומנים שניהם כפולים. גרשים במייל מוברחים לפני החיפוש.\n\n**צריך:** Airtable.")
 w.add("Airtable Trigger", "n8n-nodes-base.airtableTrigger", 1,
-      airtable_trigger(T_LEADS, "Name,Email,Company,Status"), cred="airtable")
+      airtable_trigger(T_LEADS, "Name,Email,Company,Status,Created"), cred="airtable")
 w.add("Lead Fields", "n8n-nodes-base.set", 3.4, set_fields([
     ("id", "={{ $json.id }}", "string"),
-    ("Email", "={{ ($json.fields.Email || '').trim().toLowerCase() }}", "string")]))
-w.add("Find Same Email", "n8n-nodes-base.airtable", 2.1, airtable_search(
-    T_LEADS, "=AND({Email} != '', LOWER({Email}) = '{{ $json.Email }}', RECORD_ID() != '{{ $json.id }}')",
+    # escaped for the Airtable formula: o'brien@x.com is a valid address
+    ("emailQ", r"={{ ($json.fields.Email || '').trim().toLowerCase().replace(/['\\]/g, '\\$&') }}", "string"),
+    ("created", "={{ $json.fields.Created || $json.createdTime || '' }}", "string")]))
+w.add("Find Earlier Same Email", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_LEADS, "=AND({Email} != '', LOWER({Email}) = '{{ $json.emailQ }}', RECORD_ID() != '{{ $json.id }}', "
+             "IS_BEFORE(CREATED_TIME(), DATETIME_PARSE('{{ $json.created }}')))",
     fields=["Email"]), cred="airtable")
 w.add("Tag New Lead", "n8n-nodes-base.set", 3.4, set_fields([
     ("newLeadId", "={{ $('Lead Fields').item.json.id }}", "string"),
@@ -293,7 +334,7 @@ w.add("Count Duplicates", "n8n-nodes-base.summarize", 1.1, {
 w.add("Mark Duplicate", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_LEADS, {"id": "={{ $json.newLeadId }}", "Status": "Duplicate"},
     {"Status": "string"}), cred="airtable")
-w.chain("Airtable Trigger", "Lead Fields", "Find Same Email", "Tag New Lead", "Count Duplicates",
+w.chain("Airtable Trigger", "Lead Fields", "Find Earlier Same Email", "Tag New Lead", "Count Duplicates",
         "Mark Duplicate")
 w.save("WF2_lead_intake_dedupe.json")
 
@@ -342,47 +383,99 @@ w.save("WF3_sales_cold_email.json")
 # =====================================================================
 # WF4 - sales agent: check replies
 # =====================================================================
+SENDER = r"(($json.From || '').match(/<([^>]+)>/) || [null, $json.From || ''])[1].trim().toLowerCase()"
 w = WF("ERPwf04SalesRepl", "WF4 - סוכן מכירות: בדיקת תשובות",
-       "## WF4 · בדיקת תשובות\nכל 30 דקות Gmail בודק מיילים חדשים שלא נקראו.\n"
-       "אם השולח הוא ליד בסטטוס Contacted → Status=Replied.\n\n**צריך:** Gmail, Airtable.")
+       "## WF4 · בדיקת תשובות\nכל 30 דקות Gmail בודק מיילים חדשים ב-Inbox (גם כאלה שכבר נקראו).\n"
+       "מדלג על מענים אוטומטיים, החזרות דואר ו-noreply. אם השולח הוא ליד בסטטוס Contacted → Status=Replied.\n"
+       "כתובת השולח נבדקת מול תבנית של אימייל לפני שהיא נכנסת לנוסחת Airtable.\n\n**צריך:** Gmail, Airtable.")
 w.add("Gmail Trigger", "n8n-nodes-base.gmailTrigger", 1.2, {
+    # no "unread" filter: the trigger remembers its last poll, and a reply the owner already read still counts
     "pollTimes": {"item": [{"mode": "everyX", "value": 30, "unit": "minutes"}]},
-    "simple": True, "filters": {"readStatus": "unread", "q": "in:inbox"}, "options": {}},
+    "simple": True, "filters": {"q": "in:inbox"}, "options": {}},
     cred="gmail")
 w.add("Sender Email", "n8n-nodes-base.set", 3.4, set_fields([
-    ("senderEmail", "={{ (($json.From || '').match(/<([^>]+)>/) || [null, $json.From || ''])[1].trim().toLowerCase() }}", "string"),
-    ("subject", "={{ $json.Subject }}", "string")]))
+    ("senderEmail", "={{ " + SENDER + " }}", "string"),
+    ("subject", "={{ $json.Subject }}", "string"),
+    ("real", "={{ /^[^\\s@'\\\\]+@[^\\s@'\\\\]+\\.[^\\s@'\\\\]{2,}$/.test(" + SENDER + ")"
+             " && !/(mailer-daemon|postmaster|no-?reply)/i.test(" + SENDER + ")"
+             " && !/^(automatic reply|auto.?reply|out of office|מענה אוטומטי|תשובה אוטומטית|undeliverable|delivery status notification|mail delivery)/i.test($json.Subject || '') }}",
+     "boolean")]))
+w.add("Real Reply?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.real }}", "boolean", "true")]))
 w.add("Find Lead", "n8n-nodes-base.airtable", 2.1, airtable_search(
     T_LEADS, "=AND(LOWER({Email}) = '{{ $json.senderEmail }}', {Status} = 'Contacted')"),
     cred="airtable")
 w.add("Mark Replied", "n8n-nodes-base.airtable", 2.1, airtable_update(
     T_LEADS, {"id": "={{ $json.id }}", "Status": "Replied"}, {"Status": "string"}), cred="airtable")
-w.chain("Gmail Trigger", "Sender Email", "Find Lead", "Mark Replied")
+w.chain("Gmail Trigger", "Sender Email", "Real Reply?", "Find Lead", "Mark Replied")
 w.save("WF4_sales_check_replies.json")
+
+RATE_LIMIT_JS = r"""// Why Code: per-chat counters must survive between runs (workflow static data).
+// Over 30 messages an hour a chat gets one warning and no more OpenAI calls until the hour passes.
+const s = $getWorkflowStaticData('global');
+const now = Date.now(), HOUR = 3600000, LIMIT = 30;
+s.chats = s.chats || {};
+for (const k of Object.keys(s.chats)) {
+  s.chats[k] = s.chats[k].filter(t => now - t < HOUR);
+  if (!s.chats[k].length) delete s.chats[k];
+}
+return $input.all().map(it => {
+  const id = String((it.json.message && it.json.message.chat && it.json.message.chat.id) || '');
+  const c = (s.chats[id] = s.chats[id] || []);
+  c.push(now);
+  return { json: { ...it.json, allowed: c.length <= LIMIT, warn: c.length === LIMIT + 1 } };
+});"""
 
 # =====================================================================
 # WF5 - customer service agent (Telegram bot #2, RAG)
 # =====================================================================
 w = WF("ERPwf05CustServ1", "WF5 - סוכן שירות לקוחות (טלגרם)",
        "## WF5 · שירות לקוחות\nבוט טלגרם #2 (לקוחות). הסוכן עונה **רק** לפי המדיניות (WF6) וקטלוג המוצרים (WF7).\n"
-       "הידע ב-Qdrant (קבוע), זיכרון השיחה ב-Supabase Postgres (לפי chat id).\n\n**צריך:** Telegram customers, OpenAI, Qdrant, Supabase.")
+       "הידע ב-Qdrant (קבוע), זיכרון השיחה ב-Supabase Postgres (לפי chat id).\n"
+       "עד 30 הודעות לשעה לכל צ'אט (מעבר לזה אזהרה אחת ושקט). תקלה בסוכן → הלקוח מקבל הודעת תקלה ו-WF0 מתריע.\n\n"
+       "**צריך:** Telegram customers, OpenAI, Qdrant, Supabase.")
 w.add("Telegram Trigger", "n8n-nodes-base.telegramTrigger", 1.2,
       {"updates": ["message"], "additionalFields": {}}, cred="tg_customers", webhookId=uid())
+w.add("Rate Limit", "n8n-nodes-base.code", 2, {"mode": "runOnceForAllItems", "language": "javaScript",
+      "jsCode": RATE_LIMIT_JS})
+w.add("Allowed?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.allowed }}", "boolean", "true")]))
 agent(w, "Customer Service Agent", "={{ $json.message.text || '(הודעה ללא טקסט)' }}",
       "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\n"
       "ענה תמיד בעברית, בקצרה ובאדיבות.\n"
       "לפני כל תשובה על מדיניות השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\n"
       "ענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והצע לפנות לנציג אנושי במייל. "
       "אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\n"
-      "אין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל.")
+      "אין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל.\n"
+      "ענה בקצרה – עד 150 מילים.",
+      onError="continueErrorOutput")
 add_model(w, "Customer Service Agent", (120, 220))
 add_memory(w, "Customer Service Agent", "={{ $('Telegram Trigger').item.json.message.chat.id }}", (340, 220))
 add_kb_tools(w, "Customer Service Agent", 560, 220)
 w.add("Reply", "n8n-nodes-base.telegram", 1.2, {
     "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
-    "text": "={{ $json.output }}", "additionalFields": {"appendAttribution": False}},
+    "text": TG_TEXT, "additionalFields": {"appendAttribution": False}},
     cred="tg_customers")
-w.chain("Telegram Trigger", "Customer Service Agent", "Reply")
+w.add("Fallback Reply", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+    "text": "מצטערים, יש לנו תקלה זמנית ולא הצלחנו לענות. נסו שוב בעוד כמה דקות, או כתבו לנו במייל ונחזור אליכם.",
+    "additionalFields": {"appendAttribution": False}}, pos=(w.x - 240, 420), cred="tg_customers",
+    onError="continueRegularOutput")
+w.add("Stop: Agent Failed", "n8n-nodes-base.stopAndError", 1, {
+    "errorMessage": "=סוכן השירות לא הצליח לענות (chat {{ $('Telegram Trigger').item.json.message.chat.id }}). "
+                    "הלקוח קיבל הודעת תקלה. בדקו OpenAI / Qdrant / Supabase."}, pos=(w.x, 420))
+w.add("Warn Once?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.warn }}", "boolean", "true")]),
+      pos=(480, -200))
+w.add("Too Many Messages", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": "={{ $json.message.chat.id }}",
+    "text": "קיבלנו ממך הרבה הודעות בשעה האחרונה. נשמח לעזור שוב בעוד קצת זמן, או במייל.",
+    "additionalFields": {"appendAttribution": False}}, pos=(720, -200), cred="tg_customers",
+    onError="continueRegularOutput")
+w.chain("Telegram Trigger", "Rate Limit", "Allowed?")
+w.link("Allowed?", "Customer Service Agent", out=0)
+w.link("Allowed?", "Warn Once?", out=1)
+w.link("Warn Once?", "Too Many Messages", out=0)
+w.link("Customer Service Agent", "Reply", out=0)
+w.link("Customer Service Agent", "Fallback Reply", out=1)
+w.chain("Fallback Reply", "Stop: Agent Failed")
 w.save("WF5_customer_service_bot.json")
 
 # =====================================================================
@@ -452,9 +545,12 @@ invoice_template.write_preview()
 GOTENBERG = "http://gotenberg:3000/forms/chromium/convert/html"   # internal docker network only
 
 w = WF("ERPwf08InvoiceDoc", "WF8 - הפקת חשבונית PDF והעלאה לדרייב",
-       "## WF8 · הפקת חשבונית PDF\nכל דקה לוקח **חשבונית אחת** בסטטוס Queued, נותן מספר רץ (INV-1001...),\n"
+       "## WF8 · הפקת חשבונית PDF\nכל דקה לוקח **מסמך אחד** בסטטוס Queued, מסמן אותו Processing (אין הפקה כפולה),\n"
+       "ונותן מספר רץ: המספר הגבוה שהונפק מאותו סוג + 1 (INV / INR / RCP).\n"
        "מביא את פרטי הלקוח מ-Customers וממלא את התבנית (צומת \"בניית HTML\", מקור: workflows/invoice_template.py).\n"
-       "ממיר ל-PDF ב-Gotenberg (קונטיינר פנימי בשרת), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\n\n"
+       "ממיר ל-PDF ב-Gotenberg (קונטיינר פנימי בשרת), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\n"
+       "קבלה: סכום הקבלות שהונפקו לחשבונית ≥ Total → Paid, פחות → PartiallyPaid.\n"
+       "לקוח לא נמצא → Status=Error. תקלה באמצע → נשאר Processing ו-WF0 מתריע. לניסיון חוזר מחזירים ל-Queued.\n\n"
        "**צריך:** Airtable, Google Drive, שירות gotenberg ב-docker-compose.")
 w.add("Every Minute", "n8n-nodes-base.scheduleTrigger", 1.2,
       {"rule": {"interval": [{"field": "minutes", "minutesInterval": 1}]}})
@@ -524,15 +620,29 @@ w.add("Receipt for Invoice?", "n8n-nodes-base.if", 2.2, if_params([
 w.add("Find Related Invoice", "n8n-nodes-base.airtable", 2.1, airtable_search(
     T_INV, "={InvoiceNumber} = '{{ String($('Get Queued Invoice').first().json.RelatedInvoice).replace(/'/g, '') }}'",
     limit=1), cred="airtable")
+w.add("Issued Receipts", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    # all receipts already issued for this invoice (this one included): partial payments add up
+    T_INV, "=AND({DocType} = 'Receipt', {InvoiceNumber} != '', "
+           "{RelatedInvoice} = '{{ String($('Get Queued Invoice').first().json.RelatedInvoice).replace(/'/g, '') }}')",
+    fields=["Amount"]), cred="airtable", alwaysOutputData=True)
+w.add("Sum Paid", "n8n-nodes-base.summarize", 1.1, {
+    "fieldsToSummarize": {"values": [{"aggregation": "sum", "field": "Amount"}]}, "options": {}})
+w.add("Fully Paid?", "n8n-nodes-base.if", 2.2, if_params([cond(
+    "={{ Number($json.sum_Amount) >= Number($('Find Related Invoice').first().json.Total) - 0.01 }}", "boolean", "true")]))
 w.add("Mark Invoice Paid", "n8n-nodes-base.airtable", 2.1, airtable_update(
-    T_INV, {"id": "={{ $json.id }}", "Status": "Paid"}, {"Status": "string"}), cred="airtable")
+    T_INV, {"id": "={{ $('Find Related Invoice').first().json.id }}", "Status": "Paid"}, {"Status": "string"}), cred="airtable")
+w.add("Mark Partially Paid", "n8n-nodes-base.airtable", 2.1, airtable_update(
+    T_INV, {"id": "={{ $('Find Related Invoice').first().json.id }}", "Status": "PartiallyPaid"}, {"Status": "string"}),
+    pos=(w.x - 240, 220), cred="airtable")
 w.chain("Every Minute", "Get Queued Invoice", "Claim", "Issued Numbers", "Number Part", "Last Number",
         "Find Customer", "Customer Found?")
 w.link("Customer Found?", "Mark Error", out=1)
 w.chain("Mark Error", "Stop: No Customer")
 w.link("Customer Found?", "בניית HTML", out=0)
 w.chain("בניית HTML", "Encode", "HTML File", "HTML to PDF", "Upload to Drive", "Save Link",
-        "Receipt for Invoice?", "Find Related Invoice", "Mark Invoice Paid")
+        "Receipt for Invoice?", "Find Related Invoice", "Issued Receipts", "Sum Paid", "Fully Paid?")
+w.link("Fully Paid?", "Mark Invoice Paid", out=0)
+w.link("Fully Paid?", "Mark Partially Paid", out=1)
 w.save("WF8_invoice_document_to_drive.json")
 
 # =====================================================================
@@ -540,7 +650,8 @@ w.save("WF8_invoice_document_to_drive.json")
 # =====================================================================
 w = WF("ERPwf09Manager01", "WF9 - סוכן המנהל (טלגרם)",
        "## WF9 · סוכן המנהל\nבוט טלגרם #1, **לבעלים בלבד**: בצומת \"Owner?\" מחליפים OWNER_CHAT_ID ב-Chat ID שלך (@userinfobot).\n"
-       "הנתונים מחושבים מראש (Summarize לפי Status + Aggregate) והסוכן רק מנסח תשובה. רואה עד 100 חשבוניות.\n\n"
+       "הנתונים מחושבים מראש: **כל** החשבוניות, מסוכמות לפי חודש וסטטוס (Summarize + Aggregate). הסוכן רק מנסח תשובה.\n"
+       "תקלה בסוכן → הודעת תקלה ו-WF0 מתריע.\n\n"
        "**צריך:** Telegram Manager, Airtable, OpenAI.")
 w.add("Telegram Trigger", "n8n-nodes-base.telegramTrigger", 1.2,
       {"updates": ["message"], "additionalFields": {}}, cred="tg_manager", webhookId=uid())
@@ -548,27 +659,40 @@ w.add("Owner?", "n8n-nodes-base.if", 2.2, if_params([
     cond("={{ String($json.message.chat.id) }}", "string", "equals", OWNER_CHAT_ID)]))
 w.add("Get Invoices", "n8n-nodes-base.airtable", 2.1, airtable_search(
     # receipts record payments of existing invoices - counting them too would double the revenue
-    T_INV, "{DocType} != 'Receipt'", limit=100, fields=["InvoiceNumber", "Total", "Status"]), cred="airtable",
+    T_INV, "{DocType} != 'Receipt'", fields=["InvoiceNumber", "Total", "Status", "Created"]), cred="airtable",
     alwaysOutputData=True)
-w.add("Totals by Status", "n8n-nodes-base.summarize", 1.1, {
+w.add("Month", "n8n-nodes-base.set", 3.4, set_fields([
+    ("Month", "={{ String($json.Created || '').slice(0, 7) }}", "string")], include_other=True))
+w.add("Totals by Month and Status", "n8n-nodes-base.summarize", 1.1, {
     "fieldsToSummarize": {"values": [{"aggregation": "sum", "field": "Total"},
                                      {"aggregation": "count", "field": "id"}]},
-    "fieldsToSplitBy": "Status", "options": {}})
+    "fieldsToSplitBy": "Month,Status", "options": {}})
 w.add("Aggregate", "n8n-nodes-base.aggregate", 1,
       {"aggregate": "aggregateAllItemData", "destinationFieldName": "stats", "options": {}})
 agent(w, "Manager Agent",
-      "=שאלת הבעלים: {{ $('Telegram Trigger').item.json.message.text }}\n\n"
-      "נתוני חשבוניות לפי סטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n"
+      "=היום: {{ $now.toFormat('yyyy-MM-dd') }}\n"
+      "שאלת הבעלים: {{ $('Telegram Trigger').item.json.message.text }}\n\n"
+      "נתוני חשבוניות לפי חודש (Month = YYYY-MM) וסטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n"
       "{{ JSON.stringify($json.stats) }}",
       "אתה עוזר אנליטי לבעל חנות ישראלית לציוד מגן ובטיחות בעבודה. ענה בעברית, קצר ומדויק, עם מספרים בשקלים.\n"
-      "השתמש רק בנתונים שקיבלת. סטטוסים: Queued = ממתינה להפקה, Processing = בהפקה, Error = ההפקה נכשלה, Issued = הופקה ולא שולמה, Paid = שולמה, Invalid = לא תקינה (לא נספרת בהכנסות).\n"
-      "\"הכנסות\" = סכום Total של Issued + Paid. \"לא שולם\" = Queued + Processing + Error + Issued. אם אין נתונים – אמור זאת.",
-      pos=None)
-add_model(w, "Manager Agent", (1200, 220))
+      "השתמש רק בנתונים שקיבלת, וסכם בעצמך חודשים וסטטוסים לפי השאלה. אם שואלים על תקופה שאין עליה נתונים – אמור זאת.\n"
+      "סטטוסים: Queued = ממתינה להפקה, Processing = בהפקה, Error = ההפקה נכשלה, Issued = הופקה ולא שולמה, "
+      "PartiallyPaid = שולמה חלקית, Paid = שולמה, Invalid = לא תקינה (לא נספרת).\n"
+      "\"הכנסות\" = סכום Total של Issued + PartiallyPaid + Paid. \"לא שולם\" = Issued + PartiallyPaid (הופקו ולא שולמו במלואם). "
+      "Queued + Processing + Error = עוד לא הופקו. אם אין נתונים – אמור זאת.",
+      pos=None, onError="continueErrorOutput")
+add_model(w, "Manager Agent", (1440, 220))
 w.add("Reply", "n8n-nodes-base.telegram", 1.2, {
     "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
-    "text": "={{ $json.output }}", "additionalFields": {"appendAttribution": False}},
+    "text": TG_TEXT, "additionalFields": {"appendAttribution": False}},
     cred="tg_manager")
+w.add("Fallback Reply", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+    "text": "הסוכן לא זמין כרגע (כנראה תקלה ב-OpenAI). נסה שוב בעוד כמה דקות.",
+    "additionalFields": {"appendAttribution": False}}, pos=(w.x - 240, 420), cred="tg_manager",
+    onError="continueRegularOutput")
+w.add("Stop: Agent Failed", "n8n-nodes-base.stopAndError", 1, {
+    "errorMessage": "סוכן המנהל לא הצליח לענות. נשלחה הודעת תקלה."}, pos=(w.x, 420))
 w.add("Not Allowed", "n8n-nodes-base.telegram", 1.2, {
     "chatId": "={{ $json.message.chat.id }}",
     "text": "=הבוט הזה מיועד לבעלים בלבד. (Chat ID שלך: {{ $json.message.chat.id }})",
@@ -576,12 +700,17 @@ w.add("Not Allowed", "n8n-nodes-base.telegram", 1.2, {
 w.chain("Telegram Trigger", "Owner?")
 w.link("Owner?", "Get Invoices", out=0)
 w.link("Owner?", "Not Allowed", out=1)
-w.chain("Get Invoices", "Totals by Status", "Aggregate", "Manager Agent", "Reply")
+w.chain("Get Invoices", "Month", "Totals by Month and Status", "Aggregate", "Manager Agent")
+w.link("Manager Agent", "Reply", out=0)
+w.link("Manager Agent", "Fallback Reply", out=1)
+w.chain("Fallback Reply", "Stop: Agent Failed")
 w.save("WF9_manager_agent_bot.json")
 
 # =====================================================================
 # WF13 - app webhook (Lovable / Base44)
 # =====================================================================
+APP_ORIGINS = "https://tzahisegev-sys.github.io,http://localhost:8765"
+LANDING_ORIGINS = "https://tzahisegev-sys.github.io,http://localhost:8766"
 API = f"=https://api.airtable.com/v0/{BASE}/{{{{ encodeURIComponent($('Webhook').item.json.body.table) }}}}"
 w = WF("ERPwf13AppHook01", "WF13 - Webhook לאפליקציה",
        "## WF13 · Webhook לאפליקציה\nPOST עם JSON: `{ action, table, payload }`.\n"
@@ -589,12 +718,13 @@ w = WF("ERPwf13AppHook01", "WF13 - Webhook לאפליקציה",
        "טבלאות מותרות: Customers, Leads, Orders, Invoices, Products, Tasks. ה-PAT נשאר כאן ב-n8n, לא באפליקציה.\n"
        "מוגן ב-Header Auth: כל בקשה חייבת לשלוח X-ERP-Key (credential \"ERP App Key\").\n"
        "מסמכי מס: ביצירה שדות המערכת (מספר, PDF, מע\"מ, סה\"כ, סטטוס) נזרקים. בעדכון מותר רק Status, ורק במעברים:\n"
-       "Error/Processing→Queued (ניסיון חוזר), Issued→Paid, Queued/Error→Invalid. מסמך שהופק לא נערך.\n"
+       "Error/Processing→Queued (ניסיון חוזר), Issued/PartiallyPaid→Paid, Queued/Error→Invalid. מסמך שהופק לא נערך.\n"
        "שגיאה מ-Airtable חוזרת לאפליקציה כ-ok:false עם ההודעה.\n"
        "את ה-URL ואת המפתח שומרים רק בדפדפן של בעל העסק.\n\n**צריך:** Airtable, OpenAI, ERP App Key.")
 w.add("Webhook", "n8n-nodes-base.webhook", 2, {
     "httpMethod": "POST", "path": "erp", "responseMode": "responseNode", "authentication": "headerAuth",
-    "options": {"allowedOrigins": "*"}}, webhookId=uid(), cred="app_key")
+    # browsers may call it only from the app's own pages (curl etc. still need the key)
+    "options": {"allowedOrigins": APP_ORIGINS}}, webhookId=uid(), cred="app_key")
 w.add("Allowed?", "n8n-nodes-base.if", 2.2, if_params([
     cond("={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
          "boolean", "true")]))
@@ -611,7 +741,7 @@ agent(w, "App Chat Agent", "={{ $json.body.message }}",
       "אתה העוזר של בעל העסק \"ציוד מגן לכל\" בתוך אפליקציית הניהול. ענה בעברית ובקצרה.\n"
       "לשאלות על מדיניות השתמש ב-policy_search ולשאלות על מוצרים ב-products_search. אל תמציא נתונים.\n"
       "אין לך כלים לבצע פעולות או לכתוב לטבלאות – אל תציע לבצע שום פעולה (שליחת קישור, פתיחת בקשה, הזמנה) ואל תסיים בשאלה \"תרצה ש...\". ליצירה או עדכון של רשומות הפנה לטפסים באפליקציה.",
-      pos=(x0, -300))
+      pos=(x0, -300), onError="continueErrorOutput")
 add_model(w, "App Chat Agent", (x0 - 120, -80))
 add_memory(w, "App Chat Agent", "erp-app", (x0 + 80, -80))
 add_kb_tools(w, "App Chat Agent", x0 + 300, -80)
@@ -642,7 +772,7 @@ w.add("Get Current", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method
       onError="continueErrorOutput")
 INVOICE_RULES_JS = r"""// Why Code: a status-transition table for tax documents; as IF nodes it would be 6+ nodes.
 // An issued document is a legal record: only its Status may change, and only along these edges.
-const ALLOWED = { Queued: ['Error', 'Processing'], Paid: ['Issued'], Invalid: ['Queued', 'Error'] };
+const ALLOWED = { Queued: ['Error', 'Processing'], Paid: ['Issued', 'PartiallyPaid'], Invalid: ['Queued', 'Error'] };
 const req = $('Webhook').first().json;
 const p = req.body.payload || {};
 const cur = ($json.fields && $json.fields.Status) || '';
@@ -684,7 +814,11 @@ w.chain("Invoice Rules", "Allowed Change?")
 w.link("Allowed Change?", "Update Record", out=0)
 w.link("Allowed Change?", "Respond Rejected", out=1)
 w.link("Route Action", "Respond Error", out=4)
-w.link("App Chat Agent", "Respond Chat")
+w.add("Respond Chat Error", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: false, error: 'הסוכן לא זמין כרגע, נסו שוב בעוד רגע' } }}",
+    "options": {"responseCode": 503}}, pos=(x0 + 260, -140))
+w.link("App Chat Agent", "Respond Chat", out=0)
+w.link("App Chat Agent", "Respond Chat Error", out=1)
 for n in ["List Records", "Create Record", "Update Record"]:
     w.link(n, "Respond Data")
 for n in ["Create Record", "Update Record"]:
@@ -714,7 +848,7 @@ w = WF("ERPwf14LeadForm1", "WF14 - טופס לידים מדף הנחיתה",
        "**צריך:** Airtable, Telegram Manager.")
 w.add("Lead Form", "n8n-nodes-base.webhook", 2, {
     "httpMethod": "POST", "path": "lead", "responseMode": "responseNode",
-    "options": {"allowedOrigins": "*"}}, webhookId=uid())
+    "options": {"allowedOrigins": LANDING_ORIGINS}}, webhookId=uid())
 w.add("Bot?", "n8n-nodes-base.if", 2.2, if_params([
     cond("={{ String($json.body.website || '').trim() }}", "string", "notEmpty")]))
 w.add("Clean Fields", "n8n-nodes-base.set", 3.4, set_fields([

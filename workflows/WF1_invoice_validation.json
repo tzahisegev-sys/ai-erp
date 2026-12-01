@@ -3,7 +3,7 @@
   "name": "WF1 - אימות מסמכי מס והכנסה לתור הפקה",
   "nodes": [
     {
-      "id": "65d03509-dd74-40e6-9fa4-8314644676b4",
+      "id": "7833cea6-32b1-456a-aa8d-d7352fe356fe",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,43 +12,66 @@
         -120
       ],
       "parameters": {
-        "content": "## WF1 · אימות מסמכי מס\nכל דקה בודק חשבוניות חדשות ב-Airtable (לפי שדה Created).\nתקינה (Amount>0 ויש CustomerId) → מחשב מע\"מ 18% ו-Total (בקבלה: בלי מע\"מ), Status=Queued (נכנסת לתור של WF8).\nלא תקינה → Status=Invalid.\n\n**צריך:** credential של Airtable.",
+        "content": "## WF1 · אימות מסמכי מס\nכל דקה לוקח מסמכים **בלי סטטוס** (עד 20 בכל ריצה).\nתקין = Amount>0, הלקוח קיים ב-Customers, ובקבלה עם RelatedInvoice: החשבונית קיימת והקבלה לא גבוהה מה-Total שלה.\nתקין → מע\"מ 18% ו-Total (בקבלה: בלי מע\"מ), Status=Queued (התור של WF8).\nלא תקין → Status=Invalid והתראה בטלגרם עם הסיבה. **לאימות מחדש:** מתקנים ב-Airtable ומרוקנים את Status.\n\n**צריך:** Airtable, Telegram Manager.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "ad3a0788-711d-4f53-96e6-4c1baa0fae7f",
-      "name": "Airtable Trigger",
-      "type": "n8n-nodes-base.airtableTrigger",
-      "typeVersion": 1,
+      "id": "cc5458bc-08be-4ede-94ca-c0641ad4a6bf",
+      "name": "Every Minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
       "position": [
         0,
         0
       ],
       "parameters": {
-        "pollTimes": {
-          "item": [
+        "rule": {
+          "interval": [
             {
-              "mode": "everyMinute"
+              "field": "minutes",
+              "minutesInterval": 1
             }
           ]
-        },
+        }
+      }
+    },
+    {
+      "id": "1e8d9646-e52f-4bba-be88-6eebcae5aecb",
+      "name": "Get New Docs",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
         "authentication": "airtableTokenApi",
-        "baseId": {
+        "resource": "record",
+        "operation": "search",
+        "base": {
           "__rl": true,
           "mode": "id",
           "value": "app4my6DDi59Q51tw"
         },
-        "tableId": {
+        "table": {
           "__rl": true,
           "mode": "id",
           "value": "tbl3suFGwdVpeQVtp"
         },
-        "triggerField": "Created",
-        "additionalFields": {
-          "fields": "Amount,CustomerId,Status,InvoiceNumber,DocType"
+        "filterByFormula": "{Status} = ''",
+        "returnAll": false,
+        "options": {},
+        "limit": 20,
+        "sort": {
+          "property": [
+            {
+              "field": "Created",
+              "direction": "asc"
+            }
+          ]
         }
       },
       "credentials": {
@@ -59,12 +82,167 @@
       }
     },
     {
-      "id": "dd92dc40-da2d-4008-bb8f-ccc6fea15f16",
+      "id": "d7b89ec8-d331-431e-8eff-fd6b51731a57",
+      "name": "Get Customers",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblcliiGckTOkqcpD"
+        },
+        "filterByFormula": "{CustomerId} != ''",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "CustomerId"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "60adda59-0728-455a-88bb-f48364e8b6d7",
+      "name": "Customer List",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "CustomerId"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "43e68d6f-80ec-4b00-b077-802d6ddabbe1",
+      "name": "Get Numbered Invoices",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "filterByFormula": "AND({InvoiceNumber} != '', {DocType} != 'Receipt')",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "InvoiceNumber",
+            "Total"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "c6242bb0-ab93-4652-9bb1-2497496e97ef",
+      "name": "Invoice List",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "invoices",
+        "options": {}
+      }
+    },
+    {
+      "id": "b3615d17-ebe1-41e6-91a5-4b1c1f185e35",
+      "name": "Back to Docs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Why Code: one line that returns to the new documents after the two lookups above.\nreturn $('Get New Docs').all();"
+      }
+    },
+    {
+      "id": "23f18a3c-8502-464d-b2f8-d7b4ed0939d2",
+      "name": "Check",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "42a0fea5-bcca-4240-945e-87107d3d2b20",
+              "name": "reason",
+              "value": "={{ (() => { const d = $json; const cust = $('Customer List').first().json.CustomerId || []; const inv = ($('Invoice List').first().json.invoices || []).find(i => i.InvoiceNumber === d.RelatedInvoice); if (!(Number(d.Amount) > 0)) return 'סכום חסר או לא חיובי'; if (!d.CustomerId) return 'אין לקוח'; if (!cust.includes(d.CustomerId)) return 'הלקוח ' + d.CustomerId + ' לא קיים ב-Customers'; if (d.DocType === 'Receipt' && d.RelatedInvoice && !inv) return 'החשבונית ' + d.RelatedInvoice + ' לא קיימת'; if (d.DocType === 'Receipt' && inv && Number(d.Amount) > Number(inv.Total) + 0.01) return 'הקבלה גבוהה מסכום החשבונית (' + inv.Total + ')'; return ''; })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "be93357e-0dab-43e8-b5dc-ba7c85d0bdb1",
       "name": "Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        240,
+        1920,
         0
       ],
       "parameters": {
@@ -77,20 +255,11 @@
           },
           "conditions": [
             {
-              "id": "98f50db4-918b-4426-918b-f1e5acea3216",
-              "leftValue": "={{ $json.fields.Amount }}",
-              "operator": {
-                "type": "number",
-                "operation": "gt"
-              },
-              "rightValue": 0
-            },
-            {
-              "id": "1dada6fd-eab4-4476-8b0c-7d8975166733",
-              "leftValue": "={{ $json.fields.CustomerId }}",
+              "id": "d47e9d03-e15b-4d4a-99f1-92c32a659cf6",
+              "leftValue": "={{ $json.reason }}",
               "operator": {
                 "type": "string",
-                "operation": "notEmpty",
+                "operation": "empty",
                 "singleValue": true
               }
             }
@@ -102,37 +271,37 @@
       }
     },
     {
-      "id": "35b2c0f0-ce54-450a-8b4c-40303b2565c3",
+      "id": "f2e2d7a4-fd10-4a0f-8e10-10f366354332",
       "name": "Calculate VAT",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        480,
+        2160,
         0
       ],
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "9c6c2199-e6fd-4a8f-b9c0-7921e1a7a686",
+              "id": "0b2056b5-c843-4234-8ff7-cc7f29e76dbc",
               "name": "id",
               "value": "={{ $json.id }}",
               "type": "string"
             },
             {
-              "id": "55a00401-6ff4-4816-9c8d-669ca58cdbe0",
+              "id": "b4729948-a401-4611-bc28-fb180cde3ff5",
               "name": "VatAmount",
-              "value": "={{ $json.fields.DocType === 'Receipt' ? 0 : Math.round($json.fields.Amount * 0.18 * 100) / 100 }}",
+              "value": "={{ $json.DocType === 'Receipt' ? 0 : Math.round($json.Amount * 0.18 * 100) / 100 }}",
               "type": "number"
             },
             {
-              "id": "7dad1720-86ef-4902-b022-3d68d904f9ce",
+              "id": "3abf6a02-6af7-4d0c-94e4-2f430bcbdd16",
               "name": "Total",
-              "value": "={{ $json.fields.DocType === 'Receipt' ? $json.fields.Amount : Math.round($json.fields.Amount * 1.18 * 100) / 100 }}",
+              "value": "={{ $json.DocType === 'Receipt' ? $json.Amount : Math.round($json.Amount * 1.18 * 100) / 100 }}",
               "type": "number"
             },
             {
-              "id": "a9af6d89-77b7-463e-9487-a5a98a9b79fc",
+              "id": "cffdf815-6bef-44a8-934c-e4d79166dd39",
               "name": "Status",
               "value": "Queued",
               "type": "string"
@@ -143,12 +312,12 @@
       }
     },
     {
-      "id": "8b22f14b-dc6f-4e19-be92-c6cd898c7990",
+      "id": "857dfab7-75c7-4329-a3c2-82bea9e9832c",
       "name": "Queue Invoice",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        720,
+        2400,
         0
       ],
       "parameters": {
@@ -234,12 +403,12 @@
       }
     },
     {
-      "id": "62c6b7ea-7d85-4400-8956-107b8e472972",
+      "id": "971b4ff4-c76b-4249-9e25-55d410393875",
       "name": "Mark Invalid",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
-        480,
+        2160,
         200
       ],
       "parameters": {
@@ -299,10 +468,111 @@
           "name": "Airtable Personal Access Token account"
         }
       }
+    },
+    {
+      "id": "31ea7da9-eb11-493a-82f6-6db25bf2dbbe",
+      "name": "Notify Invalid",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        200
+      ],
+      "parameters": {
+        "chatId": "891820175",
+        "text": "=⚠️ מסמך מס לא תקין ({{ $('Check').item.json.DocType || 'TaxInvoice' }} · {{ $('Check').item.json.CustomerId || 'ללא לקוח' }} · ₪{{ $('Check').item.json.Amount || 0 }})\nסיבה: {{ $('Check').item.json.reason }}\nלתיקון: מתקנים ב-Airtable ומרוקנים את Status.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "sstqGkOsuqEr2Zyt",
+          "name": "Telegram Manager"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
-    "Airtable Trigger": {
+    "Every Minute": {
+      "main": [
+        [
+          {
+            "node": "Get New Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get New Docs": {
+      "main": [
+        [
+          {
+            "node": "Get Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Customers": {
+      "main": [
+        [
+          {
+            "node": "Customer List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer List": {
+      "main": [
+        [
+          {
+            "node": "Get Numbered Invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Numbered Invoices": {
+      "main": [
+        [
+          {
+            "node": "Invoice List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice List": {
+      "main": [
+        [
+          {
+            "node": "Back to Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Back to Docs": {
+      "main": [
+        [
+          {
+            "node": "Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check": {
       "main": [
         [
           {
@@ -336,6 +606,17 @@
         [
           {
             "node": "Queue Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Invalid": {
+      "main": [
+        [
+          {
+            "node": "Notify Invalid",
             "type": "main",
             "index": 0
           }

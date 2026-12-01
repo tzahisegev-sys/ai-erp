@@ -3,7 +3,7 @@
   "name": "WF5 - סוכן שירות לקוחות (טלגרם)",
   "nodes": [
     {
-      "id": "2424c702-54df-4464-83be-de8d84d599c7",
+      "id": "c8960ad6-fa20-4d8b-a682-ad810be01ac4",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF5 · שירות לקוחות\nבוט טלגרם #2 (לקוחות). הסוכן עונה **רק** לפי המדיניות (WF6) וקטלוג המוצרים (WF7).\nהידע ב-Qdrant (קבוע), זיכרון השיחה ב-Supabase Postgres (לפי chat id).\n\n**צריך:** Telegram customers, OpenAI, Qdrant, Supabase.",
+        "content": "## WF5 · שירות לקוחות\nבוט טלגרם #2 (לקוחות). הסוכן עונה **רק** לפי המדיניות (WF6) וקטלוג המוצרים (WF7).\nהידע ב-Qdrant (קבוע), זיכרון השיחה ב-Supabase Postgres (לפי chat id).\nעד 30 הודעות לשעה לכל צ'אט (מעבר לזה אזהרה אחת ושקט). תקלה בסוכן → הלקוח מקבל הודעת תקלה ו-WF0 מתריע.\n\n**צריך:** Telegram customers, OpenAI, Qdrant, Supabase.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "acde3cd3-75b7-4716-9664-4541b68d29ef",
+      "id": "48b3caf8-d871-4dfe-8cf2-69f72c041823",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -39,27 +39,80 @@
           "name": "Telegram customers"
         }
       },
-      "webhookId": "64551918-a368-4c56-918c-0b465fd2539b"
+      "webhookId": "2acb6812-cc32-48be-93de-c228a58c4e86"
     },
     {
-      "id": "25f76e88-878c-4911-8f1b-31982be41bdf",
-      "name": "Customer Service Agent",
-      "type": "@n8n/n8n-nodes-langchain.agent",
+      "id": "4d2b5ff4-43ad-4a21-af28-0e7bad72cec4",
+      "name": "Rate Limit",
+      "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         240,
         0
       ],
       "parameters": {
-        "promptType": "define",
-        "text": "={{ $json.message.text || '(הודעה ללא טקסט)' }}",
-        "options": {
-          "systemMessage": "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\nענה תמיד בעברית, בקצרה ובאדיבות.\nלפני כל תשובה על מדיניות השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\nענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והצע לפנות לנציג אנושי במייל. אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\nאין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל."
-        }
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Why Code: per-chat counters must survive between runs (workflow static data).\n// Over 30 messages an hour a chat gets one warning and no more OpenAI calls until the hour passes.\nconst s = $getWorkflowStaticData('global');\nconst now = Date.now(), HOUR = 3600000, LIMIT = 30;\ns.chats = s.chats || {};\nfor (const k of Object.keys(s.chats)) {\n  s.chats[k] = s.chats[k].filter(t => now - t < HOUR);\n  if (!s.chats[k].length) delete s.chats[k];\n}\nreturn $input.all().map(it => {\n  const id = String((it.json.message && it.json.message.chat && it.json.message.chat.id) || '');\n  const c = (s.chats[id] = s.chats[id] || []);\n  c.push(now);\n  return { json: { ...it.json, allowed: c.length <= LIMIT, warn: c.length === LIMIT + 1 } };\n});"
       }
     },
     {
-      "id": "98a28a7c-58b8-488d-beda-4d29b5945a6c",
+      "id": "f67b9082-2944-4e85-8ec9-05451c848823",
+      "name": "Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b7bffda7-98a7-4c8d-b7ce-4dda4f770ef2",
+              "leftValue": "={{ $json.allowed }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "05a9bcc0-116e-40c5-9423-86da2f277202",
+      "name": "Customer Service Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text || '(הודעה ללא טקסט)' }}",
+        "options": {
+          "systemMessage": "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\nענה תמיד בעברית, בקצרה ובאדיבות.\nלפני כל תשובה על מדיניות השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\nענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והצע לפנות לנציג אנושי במייל. אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\nאין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל.\nענה בקצרה – עד 150 מילים."
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "8b0df68a-9d30-4358-9dfa-27b305614b5f",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -83,7 +136,7 @@
       }
     },
     {
-      "id": "2dce953c-50b3-4e4a-a67f-fa5517d455a8",
+      "id": "23ae93bb-7b2f-467a-ba23-e771c2fd7a4a",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -105,7 +158,7 @@
       }
     },
     {
-      "id": "fe9bd690-c16e-4d63-adb1-9283b95b973a",
+      "id": "23d0fb2b-59a3-403e-94ca-18929606beef",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -132,7 +185,7 @@
       }
     },
     {
-      "id": "5832a514-6436-4c1f-a7e0-4145fedac259",
+      "id": "4d3f0a6c-7c34-4c01-a897-79328965fb54",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -152,7 +205,7 @@
       }
     },
     {
-      "id": "706ff14f-4b53-48f3-9384-01a10f85a9ac",
+      "id": "88623443-3f4a-4cb9-9089-4e29ecab41f0",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -179,7 +232,7 @@
       }
     },
     {
-      "id": "5c37bb5a-5d30-4e3a-9ece-cbff11ae03e3",
+      "id": "320d4fdd-d91b-4192-a748-7a8abf6a7570",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -199,17 +252,17 @@
       }
     },
     {
-      "id": "a9be0074-a1e1-4bfd-a4f5-fb48376aadd8",
+      "id": "1816e628-e56c-4703-aa7c-4e1ca2c6ff6c",
       "name": "Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        480,
+        960,
         0
       ],
       "parameters": {
         "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
-        "text": "={{ $json.output }}",
+        "text": "={{ String($json.output || '').length > 4000 ? String($json.output).slice(0, 3990) + '…' : $json.output }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -220,6 +273,101 @@
           "name": "Telegram customers"
         }
       }
+    },
+    {
+      "id": "30e28efe-d5be-4a1b-848d-59a21b638790",
+      "name": "Fallback Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        420
+      ],
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "מצטערים, יש לנו תקלה זמנית ולא הצלחנו לענות. נסו שוב בעוד כמה דקות, או כתבו לנו במייל ונחזור אליכם.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "YjlibYluVKcRAqMO",
+          "name": "Telegram customers"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c7843609-289b-4277-af3f-be6c1c8a8442",
+      "name": "Stop: Agent Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        420
+      ],
+      "parameters": {
+        "errorMessage": "=סוכן השירות לא הצליח לענות (chat {{ $('Telegram Trigger').item.json.message.chat.id }}). הלקוח קיבל הודעת תקלה. בדקו OpenAI / Qdrant / Supabase."
+      }
+    },
+    {
+      "id": "c6e1bb30-f292-4d63-ad98-41de3d2a1e83",
+      "name": "Warn Once?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bdedad92-5224-4d36-98f7-c463d7471a4a",
+              "leftValue": "={{ $json.warn }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "9e52dced-d8d4-490f-8645-50dc4b07a401",
+      "name": "Too Many Messages",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "קיבלנו ממך הרבה הודעות בשעה האחרונה. נשמח לעזור שוב בעוד קצת זמן, או במייל.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "YjlibYluVKcRAqMO",
+          "name": "Telegram customers"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -293,7 +441,47 @@
       "main": [
         [
           {
+            "node": "Rate Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate Limit": {
+      "main": [
+        [
+          {
+            "node": "Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed?": {
+      "main": [
+        [
+          {
             "node": "Customer Service Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Warn Once?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warn Once?": {
+      "main": [
+        [
+          {
+            "node": "Too Many Messages",
             "type": "main",
             "index": 0
           }
@@ -305,6 +493,24 @@
         [
           {
             "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Reply": {
+      "main": [
+        [
+          {
+            "node": "Stop: Agent Failed",
             "type": "main",
             "index": 0
           }

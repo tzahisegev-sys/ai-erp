@@ -516,7 +516,7 @@
 
   // ---------------- statuses ----------------
   const ST = {
-    Invoices: { Queued: ['בתור להפקה', 'orange'], Processing: ['בהפקה', 'orange'], Error: ['שגיאה בהפקה', 'red'], Issued: ['הופקה', 'blue'], Paid: ['שולמה', 'green'], Invalid: ['לא תקינה', 'red'] },
+    Invoices: { Queued: ['בתור להפקה', 'orange'], Processing: ['בהפקה', 'orange'], Error: ['שגיאה בהפקה', 'red'], Issued: ['הופקה', 'blue'], PartiallyPaid: ['שולמה חלקית', 'purple'], Paid: ['שולמה', 'green'], Invalid: ['לא תקינה', 'red'] },
     Leads:    { New: ['חדש', 'blue'], Sending: ['בשליחה', 'orange'], Error: ['השליחה נכשלה', 'red'], Contacted: ['נשלח מייל', 'orange'], Replied: ['השיב', 'purple'], Converted: ['הפך ללקוח', 'green'], Duplicate: ['כפילות', 'gray'] },
     Orders:   { New: ['חדשה', 'blue'], Processing: ['בטיפול', 'orange'], Shipped: ['נשלחה', 'green'], Cancelled: ['בוטלה', 'red'] },
     Tasks:    { Open: ['פתוחה', 'blue'], 'In progress': ['בביצוע', 'orange'], Done: ['בוצעה', 'green'] },
@@ -599,7 +599,7 @@
       needs: ['Invoices'],
       enrich(rows, all) {
         const inv = all.Invoices || [];
-        rows.forEach(r => r._invoiced = inv.filter(i => i.CustomerId === r.CustomerId && docType(i) !== 'Receipt' && (i.Status === 'Issued' || i.Status === 'Paid'))
+        rows.forEach(r => r._invoiced = inv.filter(i => i.CustomerId === r.CustomerId && docType(i) !== 'Receipt' && isRevenue(i.Status))
                                          .reduce((s, i) => s + (+i.Total || 0), 0));
       },
       form: [
@@ -791,7 +791,13 @@
     const headers = { 'Content-Type': 'application/json' };
     const key = appKey();
     if (key) headers['X-ERP-Key'] = key;
-    const r = await fetch(webhook(), { method: 'POST', headers, body: JSON.stringify(body) });
+    // a stuck server (slow agent, out of memory) must not leave the screen spinning forever
+    const ctl = new AbortController(), ms = body.action === 'chat' ? 90000 : 30000;
+    const timer = setTimeout(() => ctl.abort(), ms);
+    let r;
+    try { r = await fetch(webhook(), { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal }); }
+    catch (e) { throw new Error(e.name === 'AbortError' ? 'השרת לא הגיב בזמן. נסו שוב בעוד רגע.' : 'אין חיבור לשרת. בדקו את האינטרנט ונסו שוב.'); }
+    finally { clearTimeout(timer); }
     if (r.status === 401 || r.status === 403) { const e = new Error('הסיסמה שגויה'); e.auth = true; throw e; }
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok || (j && j.ok === false)) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
@@ -923,7 +929,7 @@
   // Dashboard
   // =====================================================================
   const sameMonth = (d, ref) => d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
-  const isRevenue = s => s === 'Issued' || s === 'Paid';
+  const isRevenue = s => s === 'Issued' || s === 'PartiallyPaid' || s === 'Paid';
 
   function niceScale(v) {
     if (v <= 0) return { max: 1000, step: 250 };
@@ -1024,7 +1030,7 @@
       de.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct) + '%';
       $('kRevenueVs').textContent = 'לעומת ' + ils(revPrev) + ' בחודש שעבר';
     }
-    const open = dated.filter(r => docType(r) === 'TaxInvoice' && ['Queued', 'Processing', 'Error', 'Issued'].includes(r.Status));
+    const open = dated.filter(r => docType(r) === 'TaxInvoice' && ['Queued', 'Processing', 'Error', 'Issued', 'PartiallyPaid'].includes(r.Status));
     $('kOpen').textContent = nf.format(open.length);
     $('kOpenSum').textContent = open.length ? ils(open.reduce((s, r) => s + (+r.Total || 0), 0)) + ' ממתינים לתשלום' : 'אין חשבוניות פתוחות';
     $('kLeads').textContent = nf.format(leads.filter(l => sameMonth(new Date(l.created), now)).length);
@@ -1214,7 +1220,7 @@
     let html = (note ? `<div class="form-note">${esc(note)}</div>` : '') + fields.map(fd => inputHtml(fd, vals[fd.f], isEdit)).join('');
     html += '<datalist id="dl-customers">' + (extra.Customers || []).map(c => `<option value="${esc(c.CustomerId)}">${esc([c.Company, c.Name].filter(Boolean).join(' · '))}</option>`).join('') + '</datalist>';
     html += '<datalist id="dl-products">' + (extra.Products || []).map(p => `<option value="${esc(p.SKU)}">${esc(p.Name)} · ${ils2(price(p))}</option>`).join('') + '</datalist>';
-    const openInv = (cache.Invoices?.rows || []).filter(r => docType(r) === 'TaxInvoice' && r.Status === 'Issued' && r.InvoiceNumber);
+    const openInv = (cache.Invoices?.rows || []).filter(r => docType(r) === 'TaxInvoice' && (r.Status === 'Issued' || r.Status === 'PartiallyPaid') && r.InvoiceNumber);
     html += '<datalist id="dl-invoices">' + openInv.map(r => `<option value="${esc(r.InvoiceNumber)}">${esc(r.CustomerId || '')} · ${ils2(r.Total)}</option>`).join('') + '</datalist>';
     html += '<div class="form-error" id="formErr"></div>';
     $('formBody').innerHTML = html;

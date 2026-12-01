@@ -3,7 +3,7 @@
   "name": "WF8 - הפקת חשבונית PDF והעלאה לדרייב",
   "nodes": [
     {
-      "id": "08b544e7-03be-44b1-8b09-c1480e5ac50d",
+      "id": "06ac73d8-eaea-4474-8217-097c94aec7f7",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -12,14 +12,14 @@
         -120
       ],
       "parameters": {
-        "content": "## WF8 · הפקת חשבונית PDF\nכל דקה לוקח **חשבונית אחת** בסטטוס Queued, נותן מספר רץ (INV-1001...),\nמביא את פרטי הלקוח מ-Customers וממלא את התבנית (צומת \"בניית HTML\", מקור: workflows/invoice_template.py).\nממיר ל-PDF ב-Gotenberg (קונטיינר פנימי בשרת), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\n\n**צריך:** Airtable, Google Drive, שירות gotenberg ב-docker-compose.",
+        "content": "## WF8 · הפקת חשבונית PDF\nכל דקה לוקח **מסמך אחד** בסטטוס Queued, מסמן אותו Processing (אין הפקה כפולה),\nונותן מספר רץ: המספר הגבוה שהונפק מאותו סוג + 1 (INV / INR / RCP).\nמביא את פרטי הלקוח מ-Customers וממלא את התבנית (צומת \"בניית HTML\", מקור: workflows/invoice_template.py).\nממיר ל-PDF ב-Gotenberg (קונטיינר פנימי בשרת), מעלה ל-Google Drive ושומר קישור ב-PdfUrl. Status=Issued.\nקבלה: סכום הקבלות שהונפקו לחשבונית ≥ Total → Paid, פחות → PartiallyPaid.\nלקוח לא נמצא → Status=Error. תקלה באמצע → נשאר Processing ו-WF0 מתריע. לניסיון חוזר מחזירים ל-Queued.\n\n**צריך:** Airtable, Google Drive, שירות gotenberg ב-docker-compose.",
         "height": 260,
         "width": 420,
         "color": 4
       }
     },
     {
-      "id": "63e62754-8ec0-49ff-8dbf-04afccb8efd9",
+      "id": "505cd63d-34ff-47ed-a1a0-2e340fb02547",
       "name": "Every Minute",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -39,7 +39,7 @@
       }
     },
     {
-      "id": "72f6fe12-e9da-4fc5-af4e-6d9b81b638e2",
+      "id": "e31d218a-ead3-4600-9e7f-bf584c28595b",
       "name": "Get Queued Invoice",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "a56fbebd-e180-414f-9193-4b5c26e4a70c",
+      "id": "58939fb8-afb5-48a4-abd3-e4549c8a601e",
       "name": "Claim",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -149,7 +149,7 @@
       }
     },
     {
-      "id": "cb139795-29ae-41ea-a53b-4fc59fdb1aeb",
+      "id": "9c5be7d7-c626-4f75-b573-9af545c96d6f",
       "name": "Issued Numbers",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -188,7 +188,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "79e7efaa-b3af-4c91-a8f7-b29083bbcacf",
+      "id": "c485c8dd-cf07-4ae9-833e-a4070d731ae9",
       "name": "Number Part",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -200,7 +200,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "200aac7d-060d-4197-9c08-ce220411eaec",
+              "id": "16555a8b-902f-4432-aa6b-c72144f31ac6",
               "name": "n",
               "value": "={{ parseInt(String($json.InvoiceNumber || '').split('-').pop(), 10) || 0 }}",
               "type": "number"
@@ -211,7 +211,7 @@
       }
     },
     {
-      "id": "49df9270-e563-4f20-946e-5bd2689cf189",
+      "id": "d6007011-1157-490b-bb4d-8d9aa7c5436d",
       "name": "Last Number",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -232,7 +232,7 @@
       }
     },
     {
-      "id": "55b201a7-e888-4b21-99ed-2fd37a98579a",
+      "id": "f9ad68d4-2da4-4f94-b830-d9105509e977",
       "name": "Find Customer",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -268,7 +268,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "0745d3ea-aa1e-4269-964f-0a1a08154712",
+      "id": "e92bf72b-5c9d-45ff-a1dd-29d05413392a",
       "name": "Customer Found?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -286,7 +286,7 @@
           },
           "conditions": [
             {
-              "id": "ae17f35a-157f-4167-9568-503a0b293af1",
+              "id": "65f30817-fe8b-4931-b21d-129082a07354",
               "leftValue": "={{ $json.id }}",
               "operator": {
                 "type": "string",
@@ -302,7 +302,7 @@
       }
     },
     {
-      "id": "454941af-fa9e-406a-8d33-4a1f7ddc3eef",
+      "id": "b0d50d82-e57e-4c8e-a4ac-99b0589fc41e",
       "name": "Mark Error",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -369,7 +369,7 @@
       }
     },
     {
-      "id": "1a512947-49b4-41ed-9b71-60d341a3dc83",
+      "id": "1ecd2bf8-27a2-4757-ab96-2f328c72ec24",
       "name": "Stop: No Customer",
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
@@ -382,7 +382,7 @@
       }
     },
     {
-      "id": "3ba1dbe1-b319-46e7-9306-481500520939",
+      "id": "2a76d3a0-f522-4087-9992-50dad9b7c4c3",
       "name": "בניית HTML",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -397,7 +397,7 @@
       }
     },
     {
-      "id": "21e61fd8-774b-4519-9f82-df59ba52fbf0",
+      "id": "cca0a413-8fae-472c-96ec-19d3df58fb34",
       "name": "Encode",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -409,7 +409,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "07a6574e-8ca6-437c-9000-fe61da9d2afc",
+              "id": "3d187819-0135-4364-adfb-140a5523e4e4",
               "name": "fileBase64",
               "value": "={{ $json.html.base64Encode() }}",
               "type": "string"
@@ -421,7 +421,7 @@
       }
     },
     {
-      "id": "bb86cb8f-e9df-4589-9ff5-bb3c567b4fb4",
+      "id": "384dc52a-aab5-444f-849c-68eb121f1fe4",
       "name": "HTML File",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
@@ -440,7 +440,7 @@
       }
     },
     {
-      "id": "a8011e20-3486-4bce-a0cf-605b2d487269",
+      "id": "303993b7-1ce7-4914-a0f5-692f5317387c",
       "name": "HTML to PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -512,7 +512,7 @@
       "waitBetweenTries": 5000
     },
     {
-      "id": "69596caf-2257-40c9-92e3-b69396750c2e",
+      "id": "ca851c5e-9aff-46fe-b017-a32454197ea8",
       "name": "Upload to Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
@@ -546,7 +546,7 @@
       }
     },
     {
-      "id": "cb5ad39a-7313-4553-8610-f33ac6289994",
+      "id": "4cf8c5d8-8d42-4387-ba61-5f4b9fbd6c36",
       "name": "Save Link",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -637,7 +637,7 @@
       }
     },
     {
-      "id": "b3866440-eead-4c92-ad21-84b5b38c0633",
+      "id": "3f40a445-4a82-4a79-91e7-e4091963cb23",
       "name": "Receipt for Invoice?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -655,7 +655,7 @@
           },
           "conditions": [
             {
-              "id": "f42ab9c9-eb78-428c-a640-6977b6054642",
+              "id": "c4e251d8-0d9a-4cef-9324-97169105c2b8",
               "leftValue": "={{ $('Get Queued Invoice').first().json.DocType }}",
               "operator": {
                 "type": "string",
@@ -664,7 +664,7 @@
               "rightValue": "Receipt"
             },
             {
-              "id": "5a54ec39-8591-4786-b160-dabff0eb8c10",
+              "id": "9acbb389-b7c1-4e8c-9c99-be6e7b23b3c2",
               "leftValue": "={{ $('Get Queued Invoice').first().json.RelatedInvoice }}",
               "operator": {
                 "type": "string",
@@ -680,7 +680,7 @@
       }
     },
     {
-      "id": "b33ca6ce-a37c-49d9-863c-0f2790e29b05",
+      "id": "3ebaa69e-3bd8-49ff-8e12-06b785edfc07",
       "name": "Find Related Invoice",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -715,12 +715,106 @@
       }
     },
     {
-      "id": "8059b6f8-6cea-436f-b460-c94d141ec65a",
-      "name": "Mark Invoice Paid",
+      "id": "99d53b29-09be-4e8c-8195-991d7e327e18",
+      "name": "Issued Receipts",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
       "position": [
         3840,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "filterByFormula": "=AND({DocType} = 'Receipt', {InvoiceNumber} != '', {RelatedInvoice} = '{{ String($('Get Queued Invoice').first().json.RelatedInvoice).replace(/'/g, '') }}')",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "Amount"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "a7a579e2-5524-4497-8860-3b702513d57a",
+      "name": "Sum Paid",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        4080,
+        0
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "Amount"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7ed967af-13c9-4ad4-bf31-7b3b92ad0954",
+      "name": "Fully Paid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "54b68882-ee70-4549-a159-ac434d55a42d",
+              "leftValue": "={{ Number($json.sum_Amount) >= Number($('Find Related Invoice').first().json.Total) - 0.01 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "04e7b976-35c1-4cf7-9ee1-61e9ec8f013c",
+      "name": "Mark Invoice Paid",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        4560,
         0
       ],
       "parameters": {
@@ -740,8 +834,75 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "id": "={{ $json.id }}",
+            "id": "={{ $('Find Related Invoice').first().json.id }}",
             "Status": "Paid"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "id": "2e0dc47d-cc7f-475a-b1fb-f535e8fcc82b",
+      "name": "Mark Partially Paid",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        4560,
+        220
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Find Related Invoice').first().json.id }}",
+            "Status": "PartiallyPaid"
           },
           "matchingColumns": [
             "id"
@@ -970,7 +1131,47 @@
       "main": [
         [
           {
+            "node": "Issued Receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Issued Receipts": {
+      "main": [
+        [
+          {
+            "node": "Sum Paid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sum Paid": {
+      "main": [
+        [
+          {
+            "node": "Fully Paid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fully Paid?": {
+      "main": [
+        [
+          {
             "node": "Mark Invoice Paid",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Partially Paid",
             "type": "main",
             "index": 0
           }
