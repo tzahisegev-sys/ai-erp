@@ -31,6 +31,7 @@
 | WF8 | מסמכי מס PDF (חשבונית מס INV, חשבונית מס/קבלה INR, קבלה RCP – מספור רץ נפרד לכל סוג, כמה שורות פריטים), המרה ב-Gotenberg, העלאה ל-Drive; קבלה מסמנת את החשבונית המקורית כשולמה | כל דקה (מסמכים בתור) |
 | WF9 | סוכן המנהל: ניתוח הכנסות | Telegram (מנהל בלבד) |
 | WF13 | ה-API של האפליקציה: chat / list / create / update | Webhook ‏POST `/webhook/erp` |
+| WF14 | טופס לידים ציבורי מדף הנחיתה: ניקוי ובדיקה, honeypot נגד בוטים, ליד חדש ב-Airtable והתראה בטלגרם | Webhook ‏POST `/webhook/lead` |
 
 את קובצי ה-JSON מייצר `build_workflows.py`. תבנית החשבונית ופרטי החברה נמצאים ב-`invoice_template.py`, ותצוגה מקדימה שלה נכתבת ל-`dashboard/invoice-design.html`. מזהי ה-credentials שבו שייכים לשרת שלי: בהתקנה אחרת מחליפים אותם בראש הקובץ ומריצים:
 

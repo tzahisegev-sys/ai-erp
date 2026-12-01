@@ -3,7 +3,7 @@
   "name": "WF7 - מוצרים למאגר וקטורי",
   "nodes": [
     {
-      "id": "dd58d44e-16a2-44d0-83eb-5b14a0709fb4",
+      "id": "0e20034f-2818-4bda-a938-29736b2cf3ed",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "89262315-6db5-40c3-b0ef-9c5155ab50cb",
+      "id": "601abe77-ec17-417a-9e71-6cb7984055df",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -30,7 +30,7 @@
       "parameters": {}
     },
     {
-      "id": "6c915839-a0ec-4b38-8d19-a6083afef020",
+      "id": "6dad930c-7e16-49eb-acb6-29cfd0a7b3a8",
       "name": "Get Products",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -64,7 +64,7 @@
       }
     },
     {
-      "id": "d2a778b9-3804-4ed0-bc32-72e413e5c740",
+      "id": "31655f20-e6c3-431d-b5d4-b71ed361a38c",
       "name": "Product Text",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -76,7 +76,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "927892f6-026a-48db-a3d7-176b98a507f8",
+              "id": "21eaa532-bab9-4090-bfc6-22e287dc2661",
               "name": "text",
               "value": "=מוצר: {{ $json.Name }} | מק\"ט: {{ $json.SKU || '-' }} | מותג: {{ $json.Brand || '-' }} | קטגוריה: {{ $json.Categories || '-' }} | מחיר: {{ $json['Sale price'] || $json['Regular price'] || '-' }} ₪ כולל מע\"מ{{ $json['Sale price'] && $json['Regular price'] && $json['Sale price'] < $json['Regular price'] ? ' (במבצע, במקום ' + $json['Regular price'] + ' ₪)' : '' }} | {{ ($json.Stock || 0) > 0 ? 'במלאי (' + $json.Stock + ' יח\\')' : 'אזל מהמלאי' }} | תיאור: {{ $json['Short description'] || $json.Description || '-' }}",
               "type": "string"
@@ -87,7 +87,7 @@
       }
     },
     {
-      "id": "14ae5805-92e8-4fcc-8028-1474ead567a4",
+      "id": "c6225174-34de-4ffa-9cba-ddbaa1fc03b3",
       "name": "Aggregate",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
@@ -107,7 +107,7 @@
       }
     },
     {
-      "id": "12fc9ba1-5c5c-4c77-b579-46c86e090e38",
+      "id": "b26ec960-40a8-49c5-ad02-c1dd4d4d46e9",
       "name": "Clear Collection",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -132,7 +132,7 @@
       "executeOnce": true
     },
     {
-      "id": "61148452-a53e-4fa9-bf78-648bd935c6d9",
+      "id": "c932c637-fd3a-4997-a0a8-638105c114e4",
       "name": "Insert into Qdrant",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -157,7 +157,7 @@
       }
     },
     {
-      "id": "978e782b-e549-485e-b9fb-2f0f060a6c49",
+      "id": "73820045-0f74-49e1-83c5-817777de686c",
       "name": "Embeddings OpenAI",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -177,7 +177,7 @@
       }
     },
     {
-      "id": "9ae18239-6934-49b6-9778-af64272a0fc2",
+      "id": "a3140248-9170-459c-9c6f-de12e2b9a427",
       "name": "Default Data Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
@@ -194,7 +194,7 @@
       }
     },
     {
-      "id": "494a5376-49aa-4b0c-ba79-0d8d51612da4",
+      "id": "bbfbde80-5d1b-4dde-be3a-23589eec49b4",
       "name": "Text Splitter",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,

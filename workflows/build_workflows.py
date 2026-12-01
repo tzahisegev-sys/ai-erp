@@ -577,3 +577,73 @@ w.link("App Chat Agent", "Respond Chat")
 for n in ["List Records", "Create Record", "Update Record"]:
     w.link(n, "Respond Data")
 w.save("WF13_app_webhook.json")
+
+# =====================================================================
+# WF14 - public lead form (landing page) -> Leads
+# Public on purpose: the landing page can't hold the WF13 key. It can only *create a lead*:
+# fields are trimmed and length-capped, the email is validated, and a honeypot drops bots.
+# =====================================================================
+def airtable_create(table, values, types):
+    schema = [{"id": k, "displayName": k, "required": False, "defaultMatch": False, "canBeUsedToMatch": True,
+               "display": True, "type": t, "readOnly": False, "removed": False} for k, t in types.items()]
+    return {"authentication": "airtableTokenApi", "resource": "record", "operation": "create",
+            "base": rl(BASE), "table": rl(table),
+            "columns": {"mappingMode": "defineBelow", "value": values, "matchingColumns": [], "schema": schema},
+            "options": {"typecast": True}}
+
+
+w = WF("ERPwf14LeadForm1", "WF14 - טופס לידים מדף הנחיתה",
+       "## WF14 · טופס לידים ציבורי\nPOST מדף הנחיתה: `{ name, email, company, phone, message, website }`.\n"
+       "ציבורי בכוונה (לדף אין מפתח), אבל יודע רק **ליצור ליד**: מנקה ומגביל אורך, בודק אימייל,\n"
+       "ושדה מלכודת `website` (honeypot) – אם מולא, עונים 'הצלחה' ולא שומרים.\n"
+       "הליד נוצר בסטטוס New ומקור landing → WF2 בודק כפילות. הבעלים מקבל התראה בטלגרם.\n\n"
+       "**צריך:** Airtable, Telegram Manager.")
+w.add("Lead Form", "n8n-nodes-base.webhook", 2, {
+    "httpMethod": "POST", "path": "lead", "responseMode": "responseNode",
+    "options": {"allowedOrigins": "*"}}, webhookId=uid())
+w.add("Bot?", "n8n-nodes-base.if", 2.2, if_params([
+    cond("={{ String($json.body.website || '').trim() }}", "string", "notEmpty")]))
+w.add("Clean Fields", "n8n-nodes-base.set", 3.4, set_fields([
+    ("name", "={{ String($json.body.name || '').trim().slice(0, 100) }}", "string"),
+    ("email", "={{ String($json.body.email || '').trim().toLowerCase().slice(0, 200) }}", "string"),
+    ("company", "={{ String($json.body.company || '').trim().slice(0, 120) }}", "string"),
+    ("phone", "={{ String($json.body.phone || '').replace(/[^0-9+\\-\\s()]/g, '').trim().slice(0, 30) }}", "string"),
+    ("message", "={{ String($json.body.message || '').trim().slice(0, 2000) }}", "string")]),
+    pos=(480, 120))
+w.add("Valid?", "n8n-nodes-base.if", 2.2, if_params([
+    cond("={{ $json.name }}", "string", "notEmpty"),
+    cond("={{ $json.email }}", "string", "regex", "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$")]),
+    pos=(720, 120))
+w.add("Create Lead", "n8n-nodes-base.airtable", 2.1, airtable_create(
+    T_LEADS, {"Name": "={{ $json.name }}", "Email": "={{ $json.email }}", "Company": "={{ $json.company }}",
+              "Phone": "={{ $json.phone }}", "Notes": "={{ $json.message }}", "Status": "New", "Source": "landing"},
+    {"Name": "string", "Email": "string", "Company": "string", "Phone": "string", "Notes": "string",
+     "Status": "string", "Source": "string"}),
+    pos=(960, 40), cred="airtable", onError="continueErrorOutput")
+w.add("Respond OK", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: true } }}", "options": {}}, pos=(1200, 0))
+w.add("Notify Owner", "n8n-nodes-base.telegram", 1.2, {
+    "chatId": OWNER_CHAT_ID,
+    "text": "=📥 ליד חדש מדף הנחיתה\n{{ $('Clean Fields').item.json.name }}{{ $('Clean Fields').item.json.company ? ' · ' + $('Clean Fields').item.json.company : '' }}\n"
+            "{{ $('Clean Fields').item.json.email }}{{ $('Clean Fields').item.json.phone ? ' · ' + $('Clean Fields').item.json.phone : '' }}"
+            "{{ $('Clean Fields').item.json.message ? '\\n\\n' + $('Clean Fields').item.json.message : '' }}",
+    "additionalFields": {"appendAttribution": False}},
+    pos=(1440, 0), cred="tg_manager", onError="continueRegularOutput")
+w.add("Respond Invalid", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: false, error: 'שם ואימייל תקין הם שדות חובה' } }}",
+    "options": {"responseCode": 400}}, pos=(960, 220))
+w.add("Respond Failed", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: false, error: 'השמירה נכשלה, נסו שוב בעוד רגע' } }}",
+    "options": {"responseCode": 500}}, pos=(1200, 160))
+w.add("Respond OK (bot)", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json", "responseBody": "={{ { ok: true } }}", "options": {}}, pos=(480, -120))
+w.chain("Lead Form", "Bot?")
+w.link("Bot?", "Respond OK (bot)", out=0)
+w.link("Bot?", "Clean Fields", out=1)
+w.chain("Clean Fields", "Valid?")
+w.link("Valid?", "Create Lead", out=0)
+w.link("Valid?", "Respond Invalid", out=1)
+w.link("Create Lead", "Respond OK", out=0)
+w.link("Create Lead", "Respond Failed", out=1)
+w.chain("Respond OK", "Notify Owner")
+w.save("WF14_landing_lead_form.json")

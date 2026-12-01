@@ -3,7 +3,7 @@
   "name": "WF8 - הפקת חשבונית PDF והעלאה לדרייב",
   "nodes": [
     {
-      "id": "55cbc957-2adf-4e49-b13b-7846f69b6dda",
+      "id": "e15e31c3-f307-4fa3-957a-a61534f55b4b",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "abe13e5f-0992-43a2-8589-db5b92479cfa",
+      "id": "00120a4c-f4b9-4512-a536-6053355227e3",
       "name": "Every Minute",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -39,7 +39,7 @@
       }
     },
     {
-      "id": "86c7acda-ab79-42cd-97ed-9c9adb43d22e",
+      "id": "0b907534-9e39-4d8b-8f17-64cee621bc5f",
       "name": "Get Queued Invoice",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "20242794-8d3c-4a79-a2b9-7fec4c2fdfa5",
+      "id": "4eb15838-0ef6-4236-947d-4c69c9eff8a9",
       "name": "Invoices Up To This One",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -120,7 +120,7 @@
       }
     },
     {
-      "id": "59101027-8688-4e3b-9dcc-d004a6680aee",
+      "id": "8b16d9f1-1a43-4d56-96fa-7909fbfe906a",
       "name": "Running Number",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -141,7 +141,7 @@
       }
     },
     {
-      "id": "b797eeea-7455-4931-9c40-3e32827de075",
+      "id": "1892b67a-67e2-43b5-a144-c6b49c646077",
       "name": "Find Customer",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -177,7 +177,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "b1a0c3c2-ad46-40d1-8d9c-f5b8aad1e06d",
+      "id": "3a0cb82b-3c6f-4891-a7f5-4f441bf2480b",
       "name": "בניית HTML",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -192,7 +192,7 @@
       }
     },
     {
-      "id": "78bdd7b7-6d17-48df-83dd-dd7c1e766486",
+      "id": "3f50e7ce-254a-406a-a0f4-6d9e555c245c",
       "name": "Encode",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -204,7 +204,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "0c6b22b7-8a5b-47e2-92c6-b64975e6cde4",
+              "id": "b2f3a9e7-de54-4806-8b55-8cb1e54dde2f",
               "name": "fileBase64",
               "value": "={{ $json.html.base64Encode() }}",
               "type": "string"
@@ -216,7 +216,7 @@
       }
     },
     {
-      "id": "99de2078-b5b3-4545-81e2-86b14d616b7c",
+      "id": "648cad86-ec6e-4f43-9068-1708ea53a43a",
       "name": "HTML File",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
@@ -235,7 +235,7 @@
       }
     },
     {
-      "id": "d3d46b49-3a09-4ac6-a51f-1c15d4b4ec1b",
+      "id": "f9217337-3701-41ab-b9a8-7d0c05e2d2e9",
       "name": "HTML to PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -307,7 +307,7 @@
       "waitBetweenTries": 5000
     },
     {
-      "id": "a80c7aa7-d645-4f22-b4aa-89efefe7220b",
+      "id": "938fb4e3-56f1-48ff-a361-a9e3b82fc041",
       "name": "Upload to Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
@@ -341,7 +341,7 @@
       }
     },
     {
-      "id": "7b70a8ea-9973-4234-9aa3-967eefa4cdad",
+      "id": "c30a4eea-f72f-4e53-a119-72bdf2859ef2",
       "name": "Save Link",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -432,7 +432,7 @@
       }
     },
     {
-      "id": "e1243e4b-9bcb-4f5b-a051-51f8f3e9fce4",
+      "id": "cc35b744-6835-49d1-966f-7d6a6be14705",
       "name": "Receipt for Invoice?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -450,7 +450,7 @@
           },
           "conditions": [
             {
-              "id": "fef0436a-f632-4fdf-818d-c77e03330508",
+              "id": "3a513ff4-1b0a-46e9-b586-91640cc03486",
               "leftValue": "={{ $('Get Queued Invoice').first().json.DocType }}",
               "operator": {
                 "type": "string",
@@ -459,7 +459,7 @@
               "rightValue": "Receipt"
             },
             {
-              "id": "2433d910-ee28-4510-a710-56e7e846ee69",
+              "id": "dff4ce07-abfa-48cf-9d83-1e7f4aa7ea72",
               "leftValue": "={{ $('Get Queued Invoice').first().json.RelatedInvoice }}",
               "operator": {
                 "type": "string",
@@ -475,7 +475,7 @@
       }
     },
     {
-      "id": "c0c694a3-41a7-4ffc-b535-a7cc85ac3729",
+      "id": "8dac0131-e77f-48d0-8594-f29fd8b125f9",
       "name": "Find Related Invoice",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -510,7 +510,7 @@
       }
     },
     {
-      "id": "59e4e974-2553-44c9-9eb2-6ca58a87a92c",
+      "id": "02bfc360-b457-4c00-b595-d347395c0455",
       "name": "Mark Invoice Paid",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
