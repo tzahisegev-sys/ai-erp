@@ -1087,7 +1087,9 @@
       wireItems(box, parseItems(vals[box.dataset.items]), extra.Products || [], isEdit && fields.find(f => f.f === box.dataset.items)?.createOnly));
     if (view === 'receipts' && !isEdit) wireReceiptForm(openInv);
     $('formConvert').hidden = !(view === 'leads' && isEdit && canConvert(rec));
-    $('formToInvoice').hidden = $('formToInvoiceR').hidden = !(view === 'orders' && isEdit && rec.Status !== 'Cancelled');
+    $('formToInvoice').hidden = $('formToInvoiceR').hidden = !(view === 'orders' && (!isEdit || rec.Status !== 'Cancelled'));
+    $('formToInvoice').textContent = isEdit ? 'הפקת חשבונית מס' : 'יצירה + חשבונית מס';
+    $('formToInvoiceR').textContent = isEdit ? 'הפקת חשבונית מס/קבלה' : 'יצירה + חשבונית מס/קבלה';
     $('formDlg').classList.toggle('wide', fields.some(f => f.type === 'items'));
     $('formDlg').showModal();
     const first = $('formBody').querySelector('input:not([readonly]), select, textarea:not([readonly])');
@@ -1164,8 +1166,8 @@
   $('formConvert').onclick = () => convertLead(formCtx.rec, $('formConvert'));
 
   // ---------------- order -> tax document ----------------
-  async function invoiceFromOrder(docView) {
-    const o = formCtx.rec;
+  // o = the order as saved (the buttons save the order form first, then come here)
+  async function invoiceFromOrder(docView, o) {
     const lines = orderLines(o);
     if (!lines.length) return toast('אין בהזמנה שורות להעתיק', true);
     const done = orderDocs(o.OrderId, cache.Invoices?.rows);
@@ -1178,8 +1180,10 @@
     });
     $('formTitle').textContent += ` · מהזמנה ${o.OrderId}`;
   }
-  $('formToInvoice').onclick = () => invoiceFromOrder('invoices');
-  $('formToInvoiceR').onclick = () => invoiceFromOrder('invoiceReceipts');
+  // both in "new order" and "edit order": validate + save the order, then open the document form
+  const saveOrderThenInvoice = docView => { formCtx.after = docView; $('recForm').requestSubmit(); };
+  $('formToInvoice').onclick = () => saveOrderThenInvoice('invoices');
+  $('formToInvoiceR').onclick = () => saveOrderThenInvoice('invoiceReceipts');
 
   // ---------------- lead -> customer ----------------
   function canConvert(lead) {
@@ -1223,6 +1227,7 @@
     e.preventDefault();
     const { view, rec } = formCtx, cfg = VIEWS[view], isEdit = !!rec;
     const err = $('formErr'); err.textContent = '';
+    const after = formCtx.after; formCtx.after = null;   // set by the "invoice from order" buttons
     const payload = isEdit ? { id: rec.id } : {};
     let bad = null;
     let items = null;
@@ -1257,12 +1262,22 @@
     if (items && cfg.derive) cfg.derive(payload, items);
     if (!isEdit && cfg.fixed) Object.assign(payload, cfg.fixed);
     if (!isEdit && formCtx.extraPayload) Object.assign(payload, formCtx.extraPayload);
-    if (isEdit && Object.keys(payload).length === 1) { $('formDlg').close(); return; }
+    const savedOrder = () => ({ ...(rec || {}), ...payload });
+    if (isEdit && Object.keys(payload).length === 1) {   // nothing changed
+      $('formDlg').close();
+      if (after) await invoiceFromOrder(after, savedOrder());
+      return;
+    }
 
     $('formSave').disabled = true; $('formSave').textContent = 'שומר…';
     try {
       await saveRecord(cfg.table, payload);
       $('formDlg').close();
+      if (after) {
+        toast(isEdit ? `השינויים בהזמנה ${savedOrder().OrderId} נשמרו` : `הזמנה ${payload.OrderId} נוצרה`);
+        await showView(curView, true);
+        return invoiceFromOrder(after, savedOrder());
+      }
       toast(isEdit ? 'השינויים נשמרו ב-Airtable'
         : cfg.table === 'Invoices' ? `${cfg.single} נשלחה להפקה. WF8 יפיק מספר ו-PDF בדקות הקרובות.`
         : `${cfg.single} ${isFem(cfg) ? 'נוצרה' : 'נוצר'} ב-Airtable`);
