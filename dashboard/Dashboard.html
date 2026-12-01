@@ -370,6 +370,8 @@
       <button class="btn primary" id="formSave" type="submit">שמירה</button>
       <button class="btn" type="button" id="formCancel">ביטול</button>
       <button class="btn" type="button" id="formConvert" hidden>הפוך ללקוח</button>
+      <button class="btn" type="button" id="formToInvoice" data-doc="invoices" hidden>הפקת חשבונית מס</button>
+      <button class="btn" type="button" id="formToInvoiceR" data-doc="invoiceReceipts" hidden>הפקת חשבונית מס/קבלה</button>
       <div class="spacer"></div>
       <a id="formAirtable" class="hint" hidden></a>
     </div>
@@ -471,6 +473,16 @@
     { f: 'PaymentDate', l: 'תאריך התשלום', type: 'date', def: todayIso, createOnly: true, fmt: v => v ? fmtDate(v) : '—' },
   ];
   const netItems = items => items.reduce((s, it) => s + (+it.qty || 0) * (+it.price || 0), 0);
+  // tax documents created from an order (Invalid ones don't count)
+  const orderDocs = (orderId, invoices) => !orderId ? [] : (invoices || [])
+    .filter(i => i.OrderId === orderId && docType(i) !== 'Receipt' && i.Status !== 'Invalid');
+  // order lines carry catalog prices incl. VAT; tax-document lines are before VAT
+  function orderLines(o) {
+    let items = parseItems(o.Items);
+    if (!items.length && (o.SKU || o.ProductName))   // orders created before multi-line support
+      items = [{ sku: o.SKU, name: o.ProductName || o.SKU, qty: +o.Quantity || 1, price: +o.UnitPrice || r2((+o.Total || 0) / (+o.Quantity || 1)) }];
+    return items.map(it => ({ ...it, price: r2((+it.price || 0) / (1 + VAT)) }));
+  }
   const VIEWS = {
     customers: {
       table: 'Customers', title: 'לקוחות', single: 'לקוח', idField: 'CustomerId', prefix: 'CUST-',
@@ -534,11 +546,14 @@
         { f: 'Quantity', l: 'יח\'', num: true },
         { f: 'Total', l: 'סה"כ', num: true, fmt: v => ils2(v) },
         { f: 'Status', l: 'סטטוס', fmt: v => statusChip('Orders', v) },
+        { f: '_inv', l: 'חשבונית', nosort: true, fmt: (v, r) => !r._docs.length ? '<span class="hint">—</span>'
+            : r._docs.map(d => d.InvoiceNumber ? `<span class="mono">${esc(d.InvoiceNumber)}</span>` : '<span class="hint">בהפקה…</span>').join(' ') },
         { f: 'created', l: 'תאריך', fmt: fmtDate },
       ],
       search: ['OrderId', 'CustomerId', 'SKU', 'ProductName'],
       filter: { f: 'Status', all: 'כל הסטטוסים', options: statusOptions('Orders'), emptyIs: 'New' },
-      needs: ['Customers', 'Products'],
+      needs: ['Customers', 'Products', 'Invoices'],
+      enrich(rows, all) { rows.forEach(r => r._docs = orderDocs(r.OrderId, all.Invoices)); },
       form: [
         { f: 'OrderId', l: 'מספר הזמנה', auto: true },
         { f: 'CustomerId', l: 'לקוח', type: 'customer', req: true },
@@ -1049,17 +1064,17 @@
     return `<div class="field${fd.full ? ' full' : ''}"><label for="${id}">${esc(fd.l)}${req ? ' <span class="req">*</span>' : ''}</label>${ctrl}${hint}</div>`;
   }
 
-  async function openForm(view, rec) {
+  async function openForm(view, rec, prefill) {
     const cfg = VIEWS[view], isEdit = !!rec;
-    formCtx = { view, rec };
+    formCtx = { view, rec, extraPayload: prefill?.extraPayload || null };
     const extra = (cfg.needs || []).length ? await getMany(cfg.needs).catch(() => ({})) : {};
     const fields = cfg.form.filter(fd => isEdit || !fd.editOnly);   // edit shows create-only fields read-only
-    const vals = { ...(rec || {}) };
+    const vals = { ...(rec || prefill?.values || {}) };
     if (!isEdit && cfg.idField) vals[cfg.idField] = nextId(cache[cfg.table]?.rows || [], cfg.idField, cfg.prefix);
 
     $('formTitle').textContent = isEdit ? `עריכת ${cfg.single}` + (cfg.idField && rec[cfg.idField] ? ' ' + rec[cfg.idField] : rec.InvoiceNumber ? ' ' + rec.InvoiceNumber : '') : `${cfg.single} ${isFem(cfg) ? 'חדשה' : 'חדש'}`;
     $('formSub').textContent = isEdit && rec.created ? 'נוצר ב-' + fmtDate(rec.created) : 'השדות המסומנים ב-* הם חובה';
-    const note = isEdit ? cfg.editNote : cfg.createNote;
+    const note = isEdit ? cfg.editNote : prefill?.note || cfg.createNote;
     let html = (note ? `<div class="form-note">${esc(note)}</div>` : '') + fields.map(fd => inputHtml(fd, vals[fd.f], isEdit)).join('');
     html += '<datalist id="dl-customers">' + (extra.Customers || []).map(c => `<option value="${esc(c.CustomerId)}">${esc([c.Company, c.Name].filter(Boolean).join(' · '))}</option>`).join('') + '</datalist>';
     html += '<datalist id="dl-products">' + (extra.Products || []).map(p => `<option value="${esc(p.SKU)}">${esc(p.Name)} · ${ils2(price(p))}</option>`).join('') + '</datalist>';
@@ -1072,6 +1087,7 @@
       wireItems(box, parseItems(vals[box.dataset.items]), extra.Products || [], isEdit && fields.find(f => f.f === box.dataset.items)?.createOnly));
     if (view === 'receipts' && !isEdit) wireReceiptForm(openInv);
     $('formConvert').hidden = !(view === 'leads' && isEdit && canConvert(rec));
+    $('formToInvoice').hidden = $('formToInvoiceR').hidden = !(view === 'orders' && isEdit && rec.Status !== 'Cancelled');
     $('formDlg').classList.toggle('wide', fields.some(f => f.type === 'items'));
     $('formDlg').showModal();
     const first = $('formBody').querySelector('input:not([readonly]), select, textarea:not([readonly])');
@@ -1146,6 +1162,24 @@
 
   $('formCancel').onclick = () => $('formDlg').close();
   $('formConvert').onclick = () => convertLead(formCtx.rec, $('formConvert'));
+
+  // ---------------- order -> tax document ----------------
+  async function invoiceFromOrder(docView) {
+    const o = formCtx.rec;
+    const lines = orderLines(o);
+    if (!lines.length) return toast('אין בהזמנה שורות להעתיק', true);
+    const done = orderDocs(o.OrderId, cache.Invoices?.rows);
+    if (done.length && !confirm(`כבר הופק מסמך להזמנה ${o.OrderId}: ${done.map(d => d.InvoiceNumber || 'בהפקה').join(', ')}.\nלהפיק מסמך נוסף?`)) return;
+    $('formDlg').close();
+    await openForm(docView, null, {
+      values: { CustomerId: o.CustomerId, Items: JSON.stringify(lines) },
+      extraPayload: { OrderId: o.OrderId },
+      note: `השורות הועתקו מהזמנה ${o.OrderId}, והמחירים הומרו למחיר לפני מע"מ. אפשר לשנות לפני ההפקה.`,
+    });
+    $('formTitle').textContent += ` · מהזמנה ${o.OrderId}`;
+  }
+  $('formToInvoice').onclick = () => invoiceFromOrder('invoices');
+  $('formToInvoiceR').onclick = () => invoiceFromOrder('invoiceReceipts');
 
   // ---------------- lead -> customer ----------------
   function canConvert(lead) {
@@ -1222,6 +1256,7 @@
     if (view === 'leads' && !isEdit) payload.Status = 'New';
     if (items && cfg.derive) cfg.derive(payload, items);
     if (!isEdit && cfg.fixed) Object.assign(payload, cfg.fixed);
+    if (!isEdit && formCtx.extraPayload) Object.assign(payload, formCtx.extraPayload);
     if (isEdit && Object.keys(payload).length === 1) { $('formDlg').close(); return; }
 
     $('formSave').disabled = true; $('formSave').textContent = 'שומר…';
@@ -1231,7 +1266,8 @@
       toast(isEdit ? 'השינויים נשמרו ב-Airtable'
         : cfg.table === 'Invoices' ? `${cfg.single} נשלחה להפקה. WF8 יפיק מספר ו-PDF בדקות הקרובות.`
         : `${cfg.single} ${isFem(cfg) ? 'נוצרה' : 'נוצר'} ב-Airtable`);
-      await showView(view, true);
+      if (formCtx.extraPayload?.OrderId) delete cache.Invoices;
+      await showView(curView, true);   // e.g. stay on Orders after issuing an invoice from an order
     } catch (ex) {
       $('formSave').disabled = false; $('formSave').textContent = isEdit ? 'שמירת שינויים' : 'יצירה';
       err.textContent = 'השמירה נכשלה: ' + ex.message;
