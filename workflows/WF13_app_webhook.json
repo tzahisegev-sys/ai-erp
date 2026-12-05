@@ -3,7 +3,7 @@
   "name": "WF13 - Webhook לאפליקציה",
   "nodes": [
     {
-      "id": "c448afc4-3712-44f4-8859-5313ba7fa23b",
+      "id": "7451d799-7b57-4abc-aad5-200d26cc1647",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "c2376f95-1987-4416-9040-4f688e1762b4",
+      "id": "be73f5d4-e2f3-4e54-893f-ee7f84099bd7",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -42,10 +42,10 @@
           "name": "ERP App Key"
         }
       },
-      "webhookId": "5a5333d2-b2b9-43b5-b681-a37bcf05a0c2"
+      "webhookId": "33c68ba0-19cf-40fd-b258-c4c0d7cfd47a"
     },
     {
-      "id": "704e4346-535a-4aff-bc5a-b4dc92fda092",
+      "id": "9db345d3-7418-4665-a930-08426f710338",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -63,7 +63,7 @@
           },
           "conditions": [
             {
-              "id": "57ddf4fa-de24-4781-b9cf-e7cf8b2bec75",
+              "id": "18aec10c-8fb4-4fa7-a8ce-172a1ab837c3",
               "leftValue": "={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
               "operator": {
                 "type": "boolean",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "4d6192a5-2938-4cab-b00c-d7db314e51fa",
+      "id": "f16bfc70-535a-48a6-8103-99adf64b4d78",
       "name": "Route Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -100,7 +100,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "93658936-5083-45bd-9ca1-fc7236ba8da6",
+                    "id": "259146db-2daf-444e-9864-92ad3db2a1a3",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -124,7 +124,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "c53ac7a0-ffbd-4830-b070-9c85cba2de34",
+                    "id": "9a358c45-7c91-40ff-bdef-84a4fc9005d6",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -148,7 +148,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "9cb5a195-b31d-438a-844b-e113482eb102",
+                    "id": "6d1743f8-6d27-4b83-babd-b8b8b7231ca2",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -172,7 +172,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "1e23090b-9208-412a-9ff7-92f01ec35ebb",
+                    "id": "3eb9d2ee-0f61-4237-92be-3205fd1bfe18",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -195,7 +195,7 @@
       }
     },
     {
-      "id": "2c302d23-3cc1-47c8-8c98-ab0bf13d72b8",
+      "id": "896de6e1-1fd3-4785-b03a-54fc9ce013d8",
       "name": "Get Invoices",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -237,7 +237,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "2807d65f-eda7-4d52-a0ae-27fda3424f55",
+      "id": "24247d98-9ded-4073-9316-f7b21695d0f2",
       "name": "Month",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -249,7 +249,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "8acf4ebc-3c28-4492-8d90-3645eaf05531",
+              "id": "cdda452c-dc9f-459d-be55-c3870cb5d3d8",
               "name": "Month",
               "value": "={{ String($json.Created || '').slice(0, 7) }}",
               "type": "string"
@@ -261,7 +261,7 @@
       }
     },
     {
-      "id": "b9b665af-2060-4002-a9a2-bf6bd19d7802",
+      "id": "de6acaf7-b781-4fea-9803-bb0c9232490a",
       "name": "Totals by Month and Status",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -287,7 +287,7 @@
       }
     },
     {
-      "id": "5be411f8-a57e-4f58-8081-263a7838dd84",
+      "id": "eab13fd5-c1d3-4a59-92a2-1038d1c2922c",
       "name": "Aggregate",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
@@ -302,7 +302,7 @@
       }
     },
     {
-      "id": "42425a91-56ce-4538-9cea-28e08dc0d269",
+      "id": "437e44c5-cabb-40f2-9838-4a8193de7b0e",
       "name": "App Chat Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -323,7 +323,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "7749590f-ca46-42d6-8974-7aff42a3396c",
+      "id": "8b249f88-5ced-4b98-8a68-1f77597081da",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -347,7 +347,7 @@
       }
     },
     {
-      "id": "5d8e635a-b442-44c7-9277-8dd961ecc468",
+      "id": "ce28319a-0357-4d10-b6d2-2b1b9a278a6e",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -369,7 +369,7 @@
       }
     },
     {
-      "id": "a9fbebbf-240b-4764-8082-97387497449d",
+      "id": "4e7512e7-10f7-42f9-900c-4b1f7afe45b4",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -379,13 +379,13 @@
       ],
       "parameters": {
         "mode": "retrieve-as-tool",
-        "toolDescription": "מדיניות העסק: שעות פעילות, משלוחים, החזרות והחלפות, אחריות, תשלומים, מסמכי מס, סטטוסי הזמנה. השתמש בכלי הזה לכל שאלה על מדיניות.",
+        "toolDescription": "תקנון ושאלות נפוצות של העסק: פרטי העסק ויצירת קשר, שעות פעילות, הזמנות וסטטוסים, משלוחים ואיסוף, ביטולים והחזרות, אחריות, מחירים, הנחות וקופונים, תשלומים, חשבוניות, לקוחות עסקיים, פרטיות. השתמש בכלי הזה לכל שאלה שאינה על מוצר מסוים. נסח את השאילתה כשאלה קצרה בעברית.",
         "qdrantCollection": {
           "__rl": true,
           "mode": "id",
           "value": "policy"
         },
-        "topK": 5,
+        "topK": 6,
         "options": {}
       },
       "credentials": {
@@ -396,7 +396,7 @@
       }
     },
     {
-      "id": "fdc3e0fa-623c-4b48-860b-2aa694a4f9ec",
+      "id": "41d1d7ae-56a4-46bf-beab-9a69f077137a",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -416,7 +416,7 @@
       }
     },
     {
-      "id": "a8d363c8-c433-49e6-939a-4688ced4ba5e",
+      "id": "a4955c14-b40c-4c86-a471-12d2cb284ebe",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -432,7 +432,7 @@
           "mode": "id",
           "value": "products"
         },
-        "topK": 5,
+        "topK": 6,
         "options": {}
       },
       "credentials": {
@@ -443,7 +443,7 @@
       }
     },
     {
-      "id": "efb2faec-5e0a-41d4-9338-e5363bc8e014",
+      "id": "1a77a1de-5e87-434b-95c2-3f215bd86378",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -463,7 +463,7 @@
       }
     },
     {
-      "id": "bfa94bc4-f121-4c9e-93f8-5eaed0cbc3b0",
+      "id": "b0240804-0a70-4070-a500-1524df7f349c",
       "name": "Respond Chat",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -478,7 +478,7 @@
       }
     },
     {
-      "id": "cbced8cf-d079-447d-983d-7cca5195c834",
+      "id": "1b789976-5408-4c66-b036-93a5b776a914",
       "name": "List Records",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -529,12 +529,12 @@
       }
     },
     {
-      "id": "3746cf0d-94a0-4612-b3e4-9928d8b1a01b",
+      "id": "615a4986-e0d9-4f6d-97bb-53654160c82f",
       "name": "Create Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
+        1440,
         160
       ],
       "parameters": {
@@ -545,7 +545,7 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ records: [{ fields: Object.fromEntries(Object.entries($json.body.payload || {}).filter(([k]) => $json.body.table !== 'Invoices' || !['InvoiceNumber', 'PdfUrl', 'VatAmount', 'Total', 'Status'].includes(k))) }], typecast: true }) }}"
+        "jsonBody": "={{ JSON.stringify({ records: [{ fields: Object.fromEntries(Object.entries($('Webhook').first().json.body.payload || {}).filter(([k]) => $('Webhook').first().json.body.table !== 'Invoices' || !['InvoiceNumber', 'PdfUrl', 'VatAmount', 'Total', 'Status'].includes(k))) }], typecast: true }) }}"
       },
       "credentials": {
         "airtableTokenApi": {
@@ -556,7 +556,129 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "2e4479d5-629a-4f3f-a10a-9c0464d7ccd0",
+      "id": "a76db7a2-608d-472b-ae5b-d01a05078905",
+      "name": "Customer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a3d8e5c6-7a93-49fc-8e10-29362c4c7bd3",
+              "leftValue": "={{ $json.body.table }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Customers"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "e9c86db9-1ed9-495e-870e-a7224203291a",
+      "name": "Find Same Customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "url": "=https://api.airtable.com/v0/app4my6DDi59Q51tw/{{ encodeURIComponent($('Webhook').item.json.body.table) }}",
+        "options": {},
+        "method": "GET",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filterByFormula",
+              "value": "={{ (() => { const p = $('Webhook').first().json.body.payload || {}; const q = s => String(s || '').split(String.fromCharCode(92)).join('').replace(/'/g, '').trim(); const id = q(p.CustomerId), em = q(p.Email).toLowerCase(); const or = []; if (id) or.push(`{CustomerId}='${id}'`); if (em) or.push(`LOWER(TRIM({Email}))='${em}'`); return or.length ? `OR(${or.join(',')})` : 'FALSE()'; })() }}"
+            },
+            {
+              "name": "maxRecords",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "0ed8816a-d80e-4c52-b758-2ecea30a2392",
+      "name": "Already Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e34c3d6c-5970-4ee9-9d54-1e999f6a8a0e",
+              "leftValue": "={{ ($json.records || []).length > 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "461c7ff2-a107-4db1-8e8e-d67e1f0ee527",
+      "name": "Respond Duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        40
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'כבר קיים לקוח ' + ($json.records[0].fields.CustomerId || '') + ' (' + ($json.records[0].fields.Company || $json.records[0].fields.Name || $json.records[0].fields.Email || '') + ') עם אותו מספר לקוח או אימייל. הלקוח לא נוצר שוב.' } }}",
+        "options": {
+          "responseCode": 409
+        }
+      }
+    },
+    {
+      "id": "39947aa0-bb54-458c-90e2-a23ed9cdcf02",
       "name": "Update Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -583,7 +705,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "5e1d6c59-b6e8-4beb-b3e9-513f477ac889",
+      "id": "8f4fa185-3abb-4267-925e-784230b9719f",
       "name": "Invoice?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -601,7 +723,7 @@
           },
           "conditions": [
             {
-              "id": "6dc993c9-27bf-44b4-801d-9bf41a8d9fc8",
+              "id": "678b7337-7523-4105-bf72-0ac99ebdca6d",
               "leftValue": "={{ $json.body.table }}",
               "operator": {
                 "type": "string",
@@ -617,7 +739,7 @@
       }
     },
     {
-      "id": "2f7978b8-c9a7-441b-9da5-dfad56849418",
+      "id": "c7d5d97a-c3bc-4188-9b14-d3ef0a460c55",
       "name": "Get Current",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -641,7 +763,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "1d797455-756f-4ed5-9876-3d81341f2765",
+      "id": "29acc12d-21dd-45fa-81b6-434040cb425f",
       "name": "Invoice Rules",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -656,7 +778,7 @@
       }
     },
     {
-      "id": "c3f1aae1-89d7-4db8-a527-29996fde7b41",
+      "id": "b381f035-f8b0-419a-8bb6-25b424f290d6",
       "name": "Allowed Change?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -674,7 +796,7 @@
           },
           "conditions": [
             {
-              "id": "12127b46-2424-4219-8387-2763a869a513",
+              "id": "ff71912c-2d46-437a-b2ec-9c8eac9e2942",
               "leftValue": "={{ $json.ok }}",
               "operator": {
                 "type": "boolean",
@@ -690,7 +812,7 @@
       }
     },
     {
-      "id": "2be57d65-6477-4635-bd05-173d7068aeda",
+      "id": "f40dcb46-595b-4e57-aab4-037be191f5e4",
       "name": "Respond Rejected",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -707,7 +829,7 @@
       }
     },
     {
-      "id": "cb088fe4-ff6c-4508-830b-0a218ccef5e6",
+      "id": "d43be840-05b8-4cf3-bfc4-15db6c1ca66d",
       "name": "Respond Airtable Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -724,7 +846,7 @@
       }
     },
     {
-      "id": "13608397-ac43-44fa-bd01-cf411edeae6b",
+      "id": "cfb60ba7-05fa-4322-ad18-810ab48bae0a",
       "name": "Respond Data",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -739,7 +861,7 @@
       }
     },
     {
-      "id": "df2f86c3-d80d-4380-b7d5-aa0a533d98c5",
+      "id": "f9d454cc-3970-48f5-a320-60c1d1ab6ee0",
       "name": "Respond Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -756,7 +878,7 @@
       }
     },
     {
-      "id": "7e4c3b36-6309-427c-825e-0c75ed63dd6e",
+      "id": "da5ba207-6fb9-467d-84ef-2b718f0cbaec",
       "name": "Respond Chat Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -887,7 +1009,7 @@
         ],
         [
           {
-            "node": "Create Record",
+            "node": "Customer?",
             "type": "main",
             "index": 0
           }
@@ -946,6 +1068,60 @@
         [
           {
             "node": "App Chat Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer?": {
+      "main": [
+        [
+          {
+            "node": "Find Same Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Same Customer": {
+      "main": [
+        [
+          {
+            "node": "Already Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Airtable Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Exists?": {
+      "main": [
+        [
+          {
+            "node": "Respond Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Record",
             "type": "main",
             "index": 0
           }

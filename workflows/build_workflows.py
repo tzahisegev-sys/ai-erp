@@ -160,13 +160,15 @@ def add_kb_tools(wf, parent, x, y):
     """Two RAG tools (policy + products) reading the Qdrant collections built by WF6/WF7."""
     for i, (name, key, desc) in enumerate([
         ("policy_search", "policy",
-         "מדיניות העסק: שעות פעילות, משלוחים, החזרות והחלפות, אחריות, תשלומים, מסמכי מס, סטטוסי הזמנה. השתמש בכלי הזה לכל שאלה על מדיניות."),
+         "תקנון ושאלות נפוצות של העסק: פרטי העסק ויצירת קשר, שעות פעילות, הזמנות וסטטוסים, משלוחים ואיסוף, "
+         "ביטולים והחזרות, אחריות, מחירים, הנחות וקופונים, תשלומים, חשבוניות, לקוחות עסקיים, פרטיות. "
+         "השתמש בכלי הזה לכל שאלה שאינה על מוצר מסוים. נסח את השאילתה כשאלה קצרה בעברית."),
         ("products_search", "products",
          "קטלוג המוצרים: שם, קטגוריה, מחיר, תיאור והאם במלאי. השתמש בכלי הזה לכל שאלה על מוצרים, מחירים וזמינות."),
     ]):
         t = wf.add(name, "@n8n/n8n-nodes-langchain.vectorStoreQdrant", 1.4,
                    {"mode": "retrieve-as-tool", "toolDescription": desc,
-                    "qdrantCollection": rl(key, "id"), "topK": 5, "options": {}},
+                    "qdrantCollection": rl(key, "id"), "topK": 6, "options": {}},
                    pos=(x + i * 260, y), cred="qdrant")
         wf.link(t, parent, kind="ai_tool")
         e = wf.add(f"Embeddings {i + 1}", "@n8n/n8n-nodes-langchain.embeddingsOpenAi", 1.2,
@@ -175,26 +177,34 @@ def add_kb_tools(wf, parent, x, y):
         wf.link(e, t, kind="ai_embedding")
 
 
-def add_insert(wf, after, key, json_expr):
+def add_insert(wf, after, key, json_expr, split=None, metadata=None, chunk=(800, 100)):
     # Qdrant has no "clear store" option: delete the collection first, the insert re-creates it.
     c = wf.add("Clear Collection", "n8n-nodes-base.httpRequest", 4.2, {
         "method": "DELETE", "url": f"{QDRANT_URL}/collections/{key}",
         "authentication": "predefinedCredentialType", "nodeCredentialType": "qdrantApi",
         "options": {}}, cred="qdrant", onError="continueRegularOutput", executeOnce=True)
     wf.link(after, c)
+    prev = c
+    if split:  # (name, jsCode): a Code node after the clear that turns the source into one item per document
+        prev = wf.add(split[0], "n8n-nodes-base.code", 2,
+                      {"mode": "runOnceForAllItems", "language": "javaScript", "jsCode": split[1]})
+        wf.link(c, prev)
     x = wf.x
     v = wf.add("Insert into Qdrant", "@n8n/n8n-nodes-langchain.vectorStoreQdrant", 1.4,
                {"mode": "insert", "qdrantCollection": rl(key, "id"), "options": {}}, cred="qdrant")
-    wf.link(c, v)
+    wf.link(prev, v)
     e = wf.add("Embeddings OpenAI", "@n8n/n8n-nodes-langchain.embeddingsOpenAi", 1.2,
                {"model": "text-embedding-3-small", "options": {}}, pos=(x - 120, 220), cred="openai")
     wf.link(e, v, kind="ai_embedding")
+    opts = {}
+    if metadata:
+        opts["metadata"] = {"metadataValues": [{"name": n, "value": val} for n, val in metadata]}
     d = wf.add("Default Data Loader", "@n8n/n8n-nodes-langchain.documentDefaultDataLoader", 1.1,
                {"dataType": "json", "jsonMode": "expressionData", "jsonData": json_expr,
-                "textSplittingMode": "custom", "options": {}}, pos=(x + 120, 220))
+                "textSplittingMode": "custom", "options": opts}, pos=(x + 120, 220))
     wf.link(d, v, kind="ai_document")
     s = wf.add("Text Splitter", "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter", 1,
-               {"chunkSize": 800, "chunkOverlap": 100, "options": {}}, pos=(x + 120, 420))
+               {"chunkSize": chunk[0], "chunkOverlap": chunk[1], "options": {}}, pos=(x + 120, 420))
     wf.link(s, d, kind="ai_textSplitter")
 
 
@@ -440,11 +450,14 @@ w.add("Rate Limit", "n8n-nodes-base.code", 2, {"mode": "runOnceForAllItems", "la
 w.add("Allowed?", "n8n-nodes-base.if", 2.2, if_params([cond("={{ $json.allowed }}", "boolean", "true")]))
 agent(w, "Customer Service Agent", "={{ $json.message.text || '(הודעה ללא טקסט)' }}",
       "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\n"
-      "ענה תמיד בעברית, בקצרה ובאדיבות.\n"
-      "לפני כל תשובה על מדיניות השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\n"
-      "ענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והצע לפנות לנציג אנושי במייל. "
+      "ענה בשפה שבה הלקוח כתב (עברית כברירת מחדל), בקצרה ובאדיבות, בגוף ראשון רבים (\"אנחנו\").\n"
+      "לפני כל תשובה על מדיניות, תנאים, משלוחים, החזרות, אחריות, תשלומים, חשבוניות או פרטי העסק השתמש בכלי policy_search, "
+      "ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\n"
+      "ענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והפנה לשירות הלקוחות: טלפון 03-555-1234 (בשעות הפעילות) או support@safety4u.co.il. "
+      "בבעיית בטיחות בציוד, בסכום מעל 5,000 ₪ או באיום משפטי – הפנה מיד לנציג אנושי. "
+      "לעולם אל תבקש פרטי אשראי, CVV, סיסמה או תעודת זהות. "
       "אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\n"
-      "אין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל.\n"
+      "אין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לשירות הלקוחות בטלפון או במייל.\n"
       "ענה בקצרה – עד 150 מילים.",
       onError="continueErrorOutput")
 add_model(w, "Customer Service Agent", (120, 220))
@@ -481,33 +494,50 @@ w.save("WF5_customer_service_bot.json")
 # =====================================================================
 # WF6 - policy -> vector store
 # =====================================================================
-POLICY = """מדיניות העסק – ציוד מגן לכל
+# The policy / FAQ lives in policy.md ("## " section, "### " question). Edit it there and rebuild,
+# or edit the text in the "עריכת שדות" node in n8n and run WF6 again.
+with open(os.path.join(OUT, "policy.md"), encoding="utf-8") as f:
+    POLICY = re.sub(r"<!--.*?-->\s*", "", f.read(), flags=re.S).strip()
 
-שעות פעילות: ימים א'-ה' 09:00-18:00, יום ו' 09:00-13:00. בשבת ובחגים העסק סגור. שירות הלקוחות בטלגרם זמין 24/7, ופניות שדורשות נציג אנושי מטופלות בשעות הפעילות.
-
-משלוחים: משלוח רגיל לכל הארץ תוך 3-5 ימי עסקים בעלות 29 ₪. משלוח חינם בהזמנה מעל 300 ₪. משלוח אקספרס תוך יום עסקים אחד באזור המרכז בעלות 49 ₪. איסוף עצמי מהחנות ללא עלות.
-
-החזרות והחלפות: ניתן להחזיר מוצר תוך 14 יום מיום הקבלה, באריזה המקורית ובמצב חדש, עם חשבונית. ההחזר ניתן באמצעי התשלום המקורי בניכוי דמי ביטול של 5% או 100 ₪ (הנמוך מביניהם), בהתאם לחוק הגנת הצרכן. החלפה למוצר אחר – ללא עלות תוך 14 יום. מוצר פגום מוחלף או מוחזר במלואו.
-
-אחריות: כל המוצרים באחריות יבואן רשמי לשנה לפחות, אלא אם צוין אחרת. האחריות אינה מכסה נזק פיזי, נזקי מים או שימוש לא סביר. לתיקון באחריות יש להביא את המוצר עם החשבונית.
-
-תשלומים ומחירים: כל המחירים בשקלים וכוללים מע"מ 18%. אמצעי תשלום: כרטיס אשראי, ביט, העברה בנקאית. עד 3 תשלומים ללא ריבית בהזמנה מעל 500 ₪.
-
-מסמכי מס: על כל רכישה מופקת חשבונית מס/קבלה, הנשלחת כקישור. לעסקים – ניתן לבקש חשבונית מס על שם החברה עם מספר עוסק.
-
-סטטוסים של הזמנה: התקבלה ← בטיפול ← נשלחה ← נמסרה. ניתן לבטל הזמנה ללא עלות עד שהיא בסטטוס "נשלחה".
-
-גבולות לסוכן: הסוכן לא מבטיח הנחות, החזרים או זמני אספקה מעבר למדיניות זו, לא מבקש פרטי אשראי, ולא מתחייב לפרטים שאינם מופיעים כאן או בקטלוג. במקרה של ספק – מפנה לנציג אנושי.
-
-טון שיחה: אדיב, חם ותמציתי, בעברית פשוטה, בגוף ראשון רבים ("אנחנו")."""
+SPLIT_POLICY_JS = r"""// Why Code: parses the policy's "## section / ### question" structure into one item per question,
+// so each answer is retrieved whole, with its section as context. No native node parses this.
+const text = String($('עריכת שדות').first().json.policy || '');
+const out = [];
+let section = '', cur = null;
+for (const raw of text.split('\n')) {
+  const line = raw.trimEnd();
+  if (line.startsWith('### ')) {
+    if (cur) out.push(cur);
+    cur = { section, question: line.slice(4).trim(), body: [] };
+  } else if (line.startsWith('## ')) {
+    if (cur) { out.push(cur); cur = null; }
+    section = line.slice(3).trim();
+  } else if (!line.startsWith('# ') && cur) {
+    cur.body.push(line);
+  }
+}
+if (cur) out.push(cur);
+const items = out
+  .map(c => ({ ...c, answer: c.body.join('\n').trim() }))
+  .filter(c => c.answer)
+  .map(c => ({ json: { section: c.section, question: c.question,
+                       text: `${c.section}\n${c.question}\n${c.answer}` } }));
+// the collection was just cleared: an empty or broken text must fail loudly (WF0 alerts), not leave the bot with no policy
+if (items.length < 10) throw new Error(`Policy text parsed into only ${items.length} questions - expected "## section" and "### question" headings`);
+return items;"""
 
 w = WF("ERPwf06PolicyVec", "WF6 - מדיניות למאגר וקטורי",
-       "## WF6 · מדיניות → מאגר וקטורי\n**ידני.** המדיניות יושבת בצומת \"עריכת שדות\" – פותחים, עורכים את הטקסט ומריצים שוב.\n"
-       "המאגר ב-Qdrant (collection: policy) – קבוע, נשמר גם אחרי הפעלה מחדש. כל הרצה מוחקת ובונה מחדש.\n\n**צריך:** OpenAI, Qdrant.")
+       "## WF6 · מדיניות → מאגר וקטורי (RAG)\n**ידני.** התקנון והשאלות הנפוצות יושבים בצומת \"עריכת שדות\" (מקור: workflows/policy.md). "
+       "עורכים ומריצים שוב.\nמבנה: `## פרק`, `### שאלה` ואחריה התשובה. כל שאלה = קטע אחד במאגר.\n"
+       "המאגר ב-Qdrant (collection: policy) – קבוע. כל הרצה מוחקת ובונה מחדש. WF5 ו-WF9 קוראים ממנו (policy_search).\n\n"
+       "**צריך:** OpenAI, Qdrant.")
 w.add("Manual Trigger", "n8n-nodes-base.manualTrigger", 1, {})
 w.add("עריכת שדות", "n8n-nodes-base.set", 3.4, set_fields([("policy", POLICY, "string")]))
 w.chain("Manual Trigger", "עריכת שדות")
-add_insert(w, "עריכת שדות", "policy", "={{ $('עריכת שדות').item.json.policy }}")
+add_insert(w, "עריכת שדות", "policy", "={{ $json.text }}",
+           split=("פיצול לשאלות", SPLIT_POLICY_JS),
+           metadata=[("section", "={{ $json.section }}"), ("question", "={{ $json.question }}")],
+           chunk=(2000, 0))
 w.save("WF6_policy_to_vector_store.json")
 
 # =====================================================================
@@ -779,8 +809,27 @@ w.add("List Records", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, metho
       pos=(x0, 0), cred="airtable")
 w.add("Create Record", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="POST",
       sendBody=True, specifyBody="json",
-      jsonBody="={{ JSON.stringify({ records: [{ fields: Object.fromEntries(Object.entries($json.body.payload || {}).filter(([k]) => $json.body.table !== 'Invoices' || !['InvoiceNumber', 'PdfUrl', 'VatAmount', 'Total', 'Status'].includes(k))) }], typecast: true }) }}"),
-      pos=(x0, 160), cred="airtable", onError="continueErrorOutput")
+      jsonBody="={{ JSON.stringify({ records: [{ fields: Object.fromEntries(Object.entries($('Webhook').first().json.body.payload || {}).filter(([k]) => $('Webhook').first().json.body.table !== 'Invoices' || !['InvoiceNumber', 'PdfUrl', 'VatAmount', 'Total', 'Status'].includes(k))) }], typecast: true }) }}"),
+      pos=(x0 + 720, 160), cred="airtable", onError="continueErrorOutput")
+# A customer is unique by CustomerId and by email. The app computes the next CustomerId from a list it loaded
+# earlier, so two overlapping saves (double click, two tabs, slow server) would create the same customer twice.
+w.add("Customer?", "n8n-nodes-base.if", 2.2,
+      if_params([cond("={{ $json.body.table }}", "string", "equals", "Customers")]), pos=(x0, 160))
+SAME_CUSTOMER = ("={{ (() => { const p = $('Webhook').first().json.body.payload || {};"
+                 " const q = s => String(s || '').split(String.fromCharCode(92)).join('').replace(/'/g, '').trim();"
+                 " const id = q(p.CustomerId), em = q(p.Email).toLowerCase(); const or = [];"
+                 " if (id) or.push(`{CustomerId}='${id}'`); if (em) or.push(`LOWER(TRIM({Email}))='${em}'`);"
+                 " return or.length ? `OR(${or.join(',')})` : 'FALSE()'; })() }}")
+w.add("Find Same Customer", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="GET",
+      sendQuery=True, queryParameters={"parameters": [{"name": "filterByFormula", "value": SAME_CUSTOMER},
+                                                      {"name": "maxRecords", "value": "1"}]}),
+      pos=(x0 + 240, 100), cred="airtable", onError="continueErrorOutput")
+w.add("Already Exists?", "n8n-nodes-base.if", 2.2,
+      if_params([cond("={{ ($json.records || []).length > 0 }}", "boolean", "true")]), pos=(x0 + 480, 100))
+w.add("Respond Duplicate", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json",
+    "responseBody": "={{ { ok: false, error: 'כבר קיים לקוח ' + ($json.records[0].fields.CustomerId || '') + ' (' + ($json.records[0].fields.Company || $json.records[0].fields.Name || $json.records[0].fields.Email || '') + ') עם אותו מספר לקוח או אימייל. הלקוח לא נוצר שוב.' } }}",
+    "options": {"responseCode": 409}}, pos=(x0 + 720, 40))
 w.add("Update Record", "n8n-nodes-base.httpRequest", 4.2, dict(http_common, method="PATCH",
       sendBody=True, specifyBody="json",
       jsonBody="={{ JSON.stringify({ records: [{ id: $('Webhook').first().json.body.payload.id, fields: Object.fromEntries(Object.entries($('Webhook').first().json.body.payload).filter(([k]) => k !== 'id')) }], typecast: true }) }}"),
@@ -825,7 +874,13 @@ w.link("Allowed?", "Respond Error", out=1)
 w.link("Route Action", "Get Invoices", out=0)
 w.chain("Get Invoices", "Month", "Totals by Month and Status", "Aggregate", "App Chat Agent")
 w.link("Route Action", "List Records", out=1)
-w.link("Route Action", "Create Record", out=2)
+w.link("Route Action", "Customer?", out=2)
+w.link("Customer?", "Find Same Customer", out=0)
+w.link("Customer?", "Create Record", out=1)
+w.link("Find Same Customer", "Already Exists?", out=0)
+w.link("Find Same Customer", "Respond Airtable Error", out=1)
+w.link("Already Exists?", "Respond Duplicate", out=0)
+w.link("Already Exists?", "Create Record", out=1)
 w.link("Route Action", "Invoice?", out=3)
 w.link("Invoice?", "Get Current", out=0)
 w.link("Invoice?", "Update Record", out=1)

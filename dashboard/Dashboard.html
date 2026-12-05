@@ -1331,12 +1331,21 @@
   function canConvert(lead) {
     return lead && !lead.CustomerId && !['Converted', 'Duplicate'].includes(lead.Status);
   }
+  // leads with a conversion in progress: a second click (or the other button) while the first is still
+  // loading or saving must not start another one - that created the same customer three times on a slow server
+  const converting = new Set();
   async function convertLead(lead, btn) {
-    if (!canConvert(lead)) return;
+    if (!canConvert(lead) || converting.has(lead.id)) return;
+    converting.add(lead.id);
+    if (btn) btn.disabled = true;
+    try { await convertLeadOnce(lead, btn); }
+    finally { converting.delete(lead.id); }
+  }
+  async function convertLeadOnce(lead, btn) {
     const who = lead.Company ? `${lead.Name || ''} (${lead.Company})` : (lead.Name || lead.Email || 'הליד');
     let customers;
     try { customers = await getTable('Customers', true); }
-    catch (e) { return toast('לא הצלחתי לטעון את רשימת הלקוחות: ' + e.message, true); }
+    catch (e) { if (btn) btn.disabled = false; return toast('לא הצלחתי לטעון את רשימת הלקוחות: ' + e.message, true); }
     const email = String(lead.Email || '').trim().toLowerCase();
     const existing = email && customers.find(c => String(c.Email || '').trim().toLowerCase() === email);
     const msg = existing
@@ -1344,8 +1353,7 @@
 לקשר את הליד ללקוח הקיים?`
       : `להפוך את ${who} ללקוח חדש?
 יווצר לקוח בטבלת הלקוחות, והליד יסומן "הפך ללקוח".`;
-    if (!confirm(msg)) return;
-    if (btn) btn.disabled = true;
+    if (!confirm(msg)) { if (btn) btn.disabled = false; return; }
     try {
       let custId;
       if (existing) custId = existing.CustomerId;

@@ -3,7 +3,7 @@
   "name": "WF9 - סוכן המנהל (טלגרם)",
   "nodes": [
     {
-      "id": "e518568c-2f73-4a29-a46a-0c099d5609bf",
+      "id": "68a83e27-4c06-4a77-a581-dcd877b1fef2",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "6d938c14-bf5c-4962-b658-d944725ed4e4",
+      "id": "480de6ed-4237-49ed-9f9f-d7bd57f1d708",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -39,10 +39,10 @@
           "name": "Telegram Manager"
         }
       },
-      "webhookId": "57dabd2b-34cc-40d1-ba92-420fe2899518"
+      "webhookId": "cbaed948-4b7a-48ca-9fc3-682ff8eae3a5"
     },
     {
-      "id": "c7f875bc-3820-4a70-9ea6-24f63a2be6b7",
+      "id": "3fb735d2-91a7-4966-9899-469eb95aa3b6",
       "name": "Owner?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -60,7 +60,7 @@
           },
           "conditions": [
             {
-              "id": "e681862e-ef7d-4baf-8784-bf4db66218c1",
+              "id": "873c80ad-6aba-412a-853d-fde33cab4033",
               "leftValue": "={{ String($json.message.chat.id) }}",
               "operator": {
                 "type": "string",
@@ -76,7 +76,7 @@
       }
     },
     {
-      "id": "0a394701-16b5-403b-a4c9-d9d12d7aaa87",
+      "id": "de5c4ba3-43a1-44fd-a299-f6a993c52e8f",
       "name": "Get Invoices",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.1,
@@ -118,7 +118,7 @@
       "alwaysOutputData": true
     },
     {
-      "id": "0cb51991-2620-45a9-879f-b188017fab70",
+      "id": "7652f186-8c7d-4811-b0c6-6354e3cfa228",
       "name": "Month",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -130,7 +130,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "8158b049-3389-4b3a-8778-cf732fce1e96",
+              "id": "017eaf99-c6c5-447b-a579-acdc37b4fcc8",
               "name": "Month",
               "value": "={{ String($json.Created || '').slice(0, 7) }}",
               "type": "string"
@@ -142,7 +142,7 @@
       }
     },
     {
-      "id": "eecfde02-1306-4495-9c9f-26e4185331e1",
+      "id": "999247df-0122-4fc1-885d-ac457ce5f4d9",
       "name": "Totals by Month and Status",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
@@ -168,7 +168,7 @@
       }
     },
     {
-      "id": "47f674ae-fe04-4311-b39a-4845d4194634",
+      "id": "2b5c5321-4e95-4ee0-b5d3-ea03fd772fc0",
       "name": "Aggregate",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
@@ -183,7 +183,7 @@
       }
     },
     {
-      "id": "88aba6b8-f64a-42eb-800a-8eb5c7ba5fe1",
+      "id": "bb0cab1e-6590-416c-8296-8afa0e8729c3",
       "name": "Manager Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -204,7 +204,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "ab01511b-05e8-4576-b498-dcd5eed315d3",
+      "id": "da20f0c5-b4d4-415c-9e8f-16f75122e730",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -228,7 +228,7 @@
       }
     },
     {
-      "id": "7e7280d5-5906-494f-9ef1-52d8b1719aba",
+      "id": "3008d9a7-c6f7-42a8-b3e0-7e52369df197",
       "name": "Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -251,7 +251,7 @@
       }
     },
     {
-      "id": "83e9e238-29fa-410d-bd11-299837e814f3",
+      "id": "025e7581-ad88-4f9b-a788-eaf8fb9be48c",
       "name": "Fallback Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -275,7 +275,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "b24d5262-4c8d-4b01-8e0d-7407f55a200d",
+      "id": "6234f21b-191a-4e74-8c7f-985897c4d0d7",
       "name": "Stop: Agent Failed",
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
@@ -288,7 +288,7 @@
       }
     },
     {
-      "id": "37660671-ddcd-4011-a06e-6740aa89ec0d",
+      "id": "98b2d02c-310b-4e00-a47d-10f61267b03a",
       "name": "Not Allowed",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,

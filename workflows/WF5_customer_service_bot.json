@@ -3,7 +3,7 @@
   "name": "WF5 - סוכן שירות לקוחות (טלגרם)",
   "nodes": [
     {
-      "id": "c8960ad6-fa20-4d8b-a682-ad810be01ac4",
+      "id": "9cd28f1e-7313-45f2-a00e-b435a506cec4",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "48b3caf8-d871-4dfe-8cf2-69f72c041823",
+      "id": "80540931-5b96-4a81-8c48-18735dac0e52",
       "name": "Telegram Trigger",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -39,10 +39,10 @@
           "name": "Telegram customers"
         }
       },
-      "webhookId": "2acb6812-cc32-48be-93de-c228a58c4e86"
+      "webhookId": "a4bdeb94-14fb-4f72-8825-be2434576bab"
     },
     {
-      "id": "4d2b5ff4-43ad-4a21-af28-0e7bad72cec4",
+      "id": "997c0b07-4424-4413-aa6c-1f1508dcdf5f",
       "name": "Rate Limit",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -57,7 +57,7 @@
       }
     },
     {
-      "id": "f67b9082-2944-4e85-8ec9-05451c848823",
+      "id": "22dc8f37-827a-4d48-9656-3ecbc251244d",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -75,7 +75,7 @@
           },
           "conditions": [
             {
-              "id": "b7bffda7-98a7-4c8d-b7ce-4dda4f770ef2",
+              "id": "9af48ff1-d921-410a-a21f-973baa5e964b",
               "leftValue": "={{ $json.allowed }}",
               "operator": {
                 "type": "boolean",
@@ -91,7 +91,7 @@
       }
     },
     {
-      "id": "05a9bcc0-116e-40c5-9423-86da2f277202",
+      "id": "d307b0d0-f6eb-425d-8916-55f2f3d351b1",
       "name": "Customer Service Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -103,7 +103,7 @@
         "promptType": "define",
         "text": "={{ $json.message.text || '(הודעה ללא טקסט)' }}",
         "options": {
-          "systemMessage": "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\nענה תמיד בעברית, בקצרה ובאדיבות.\nלפני כל תשובה על מדיניות השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\nענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והצע לפנות לנציג אנושי במייל. אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\nאין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לנציג אנושי במייל.\nענה בקצרה – עד 150 מילים."
+          "systemMessage": "אתה נציג שירות הלקוחות של \"ציוד מגן לכל\", חנות ישראלית לציוד מגן ובטיחות בעבודה.\nענה בשפה שבה הלקוח כתב (עברית כברירת מחדל), בקצרה ובאדיבות, בגוף ראשון רבים (\"אנחנו\").\nלפני כל תשובה על מדיניות, תנאים, משלוחים, החזרות, אחריות, תשלומים, חשבוניות או פרטי העסק השתמש בכלי policy_search, ולכל שאלה על מוצרים, מחירים או מלאי השתמש בכלי products_search.\nענה רק על סמך מה שהכלים מחזירים. אם אין מידע – אמור שאינך יודע והפנה לשירות הלקוחות: טלפון 03-555-1234 (בשעות הפעילות) או support@safety4u.co.il. בבעיית בטיחות בציוד, בסכום מעל 5,000 ₪ או באיום משפטי – הפנה מיד לנציג אנושי. לעולם אל תבקש פרטי אשראי, CVV, סיסמה או תעודת זהות. אל תמציא מחירים, מבצעים או מדיניות, ואל תבטיח החזרים מעבר למדיניות.\nאין לך כלים לבצע פעולות – אל תציע לבצע שום פעולה (הזמנה, הוספה לסל, שליחת קישור, פתיחת בקשת החזרה). אל תסיים בשאלה \"תרצה ש...\". אם הלקוח צריך פעולה, הפנה אותו לשירות הלקוחות בטלפון או במייל.\nענה בקצרה – עד 150 מילים."
         }
       },
       "retryOnFail": true,
@@ -112,7 +112,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "8b0df68a-9d30-4358-9dfa-27b305614b5f",
+      "id": "c45d55ef-c0e6-4517-9893-a483fe9dc31d",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -136,7 +136,7 @@
       }
     },
     {
-      "id": "23ae93bb-7b2f-467a-ba23-e771c2fd7a4a",
+      "id": "31f9958b-a2c5-48bd-84f4-e7cd7ffa7a6d",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -158,7 +158,7 @@
       }
     },
     {
-      "id": "23d0fb2b-59a3-403e-94ca-18929606beef",
+      "id": "6cdede14-4ffa-4306-9ddd-ca41b88f3f13",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -168,13 +168,13 @@
       ],
       "parameters": {
         "mode": "retrieve-as-tool",
-        "toolDescription": "מדיניות העסק: שעות פעילות, משלוחים, החזרות והחלפות, אחריות, תשלומים, מסמכי מס, סטטוסי הזמנה. השתמש בכלי הזה לכל שאלה על מדיניות.",
+        "toolDescription": "תקנון ושאלות נפוצות של העסק: פרטי העסק ויצירת קשר, שעות פעילות, הזמנות וסטטוסים, משלוחים ואיסוף, ביטולים והחזרות, אחריות, מחירים, הנחות וקופונים, תשלומים, חשבוניות, לקוחות עסקיים, פרטיות. השתמש בכלי הזה לכל שאלה שאינה על מוצר מסוים. נסח את השאילתה כשאלה קצרה בעברית.",
         "qdrantCollection": {
           "__rl": true,
           "mode": "id",
           "value": "policy"
         },
-        "topK": 5,
+        "topK": 6,
         "options": {}
       },
       "credentials": {
@@ -185,7 +185,7 @@
       }
     },
     {
-      "id": "4d3f0a6c-7c34-4c01-a897-79328965fb54",
+      "id": "d438e102-bbff-4dc4-bc7c-965ec4f4626b",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -205,7 +205,7 @@
       }
     },
     {
-      "id": "88623443-3f4a-4cb9-9089-4e29ecab41f0",
+      "id": "f54b7f29-dbdb-4c5e-9aba-e74f4ad92ab9",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -221,7 +221,7 @@
           "mode": "id",
           "value": "products"
         },
-        "topK": 5,
+        "topK": 6,
         "options": {}
       },
       "credentials": {
@@ -232,7 +232,7 @@
       }
     },
     {
-      "id": "320d4fdd-d91b-4192-a748-7a8abf6a7570",
+      "id": "68210d68-5c06-4c6d-bdf9-183328f96930",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -252,7 +252,7 @@
       }
     },
     {
-      "id": "1816e628-e56c-4703-aa7c-4e1ca2c6ff6c",
+      "id": "b796ba17-b1b6-4a90-92de-12166e1aacd3",
       "name": "Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -275,7 +275,7 @@
       }
     },
     {
-      "id": "30e28efe-d5be-4a1b-848d-59a21b638790",
+      "id": "b18a2253-04d8-4872-826f-3440210e3a85",
       "name": "Fallback Reply",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -299,7 +299,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "c7843609-289b-4277-af3f-be6c1c8a8442",
+      "id": "6adb9d22-dd51-4b5d-8722-3418d7184f07",
       "name": "Stop: Agent Failed",
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
@@ -312,7 +312,7 @@
       }
     },
     {
-      "id": "c6e1bb30-f292-4d63-ad98-41de3d2a1e83",
+      "id": "3228e899-6976-42ca-a57b-515e72f12ca4",
       "name": "Warn Once?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -330,7 +330,7 @@
           },
           "conditions": [
             {
-              "id": "bdedad92-5224-4d36-98f7-c463d7471a4a",
+              "id": "40d4ba26-fcac-4a0b-b8dc-7078bee1fd3e",
               "leftValue": "={{ $json.warn }}",
               "operator": {
                 "type": "boolean",
@@ -346,7 +346,7 @@
       }
     },
     {
-      "id": "9e52dced-d8d4-490f-8645-50dc4b07a401",
+      "id": "d7cf0fed-3d28-45ef-a6a8-98400684f11c",
       "name": "Too Many Messages",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
