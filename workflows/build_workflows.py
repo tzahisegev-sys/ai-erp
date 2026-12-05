@@ -737,8 +737,28 @@ w.add("Route Action", "n8n-nodes-base.switch", 3.2, {
         for a in ["chat", "list", "create", "update"]]},
     "looseTypeValidation": True, "options": {"fallbackOutput": "extra"}})
 x0 = w.x
-agent(w, "App Chat Agent", "={{ $json.body.message }}",
+# business figures for the chat: the same monthly invoice totals WF9 gives the manager bot
+w.add("Get Invoices", "n8n-nodes-base.airtable", 2.1, airtable_search(
+    T_INV, "{DocType} != 'Receipt'", fields=["InvoiceNumber", "Total", "Status", "Created"]),
+    pos=(x0, -520), cred="airtable", alwaysOutputData=True)
+w.add("Month", "n8n-nodes-base.set", 3.4, set_fields([
+    ("Month", "={{ String($json.Created || '').slice(0, 7) }}", "string")], include_other=True),
+    pos=(x0 + 240, -520))
+w.add("Totals by Month and Status", "n8n-nodes-base.summarize", 1.1, {
+    "fieldsToSummarize": {"values": [{"aggregation": "sum", "field": "Total"},
+                                     {"aggregation": "count", "field": "id"}]},
+    "fieldsToSplitBy": "Month,Status", "options": {}}, pos=(x0 + 480, -520))
+w.add("Aggregate", "n8n-nodes-base.aggregate", 1,
+      {"aggregate": "aggregateAllItemData", "destinationFieldName": "stats", "options": {}}, pos=(x0 + 720, -520))
+agent(w, "App Chat Agent",
+      "=היום: {{ $now.toFormat('yyyy-MM-dd') }}\n"
+      "נתוני חשבוניות לפי חודש (Month = YYYY-MM) וסטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n"
+      "{{ JSON.stringify($json.stats || []) }}\n\n"
+      "שאלת בעל העסק: {{ $('Webhook').item.json.body.message }}",
       "אתה העוזר של בעל העסק \"ציוד מגן לכל\" בתוך אפליקציית הניהול. ענה בעברית ובקצרה.\n"
+      "לשאלות על הכנסות, חשבוניות ותשלומים השתמש בנתוני החשבוניות שבהודעה, וסכם בעצמך חודשים וסטטוסים לפי השאלה. "
+      "\"הכנסות\" = סכום Total של Issued + PartiallyPaid + Paid. \"לא שולם\" = Issued + PartiallyPaid. "
+      "Queued + Processing + Error = עוד לא הופקו; Invalid לא נספרת. אם אין נתונים על התקופה – אמור זאת.\n"
       "לשאלות על מדיניות השתמש ב-policy_search ולשאלות על מוצרים ב-products_search. אל תמציא נתונים.\n"
       "אין לך כלים לבצע פעולות או לכתוב לטבלאות – אל תציע לבצע שום פעולה (שליחת קישור, פתיחת בקשה, הזמנה) ואל תסיים בשאלה \"תרצה ש...\". ליצירה או עדכון של רשומות הפנה לטפסים באפליקציה.",
       pos=(x0, -300), onError="continueErrorOutput")
@@ -802,7 +822,8 @@ w.add("Respond Error", "n8n-nodes-base.respondToWebhook", 1.1, {
 w.chain("Webhook", "Allowed?")
 w.link("Allowed?", "Route Action", out=0)
 w.link("Allowed?", "Respond Error", out=1)
-w.link("Route Action", "App Chat Agent", out=0)
+w.link("Route Action", "Get Invoices", out=0)
+w.chain("Get Invoices", "Month", "Totals by Month and Status", "Aggregate", "App Chat Agent")
 w.link("Route Action", "List Records", out=1)
 w.link("Route Action", "Create Record", out=2)
 w.link("Route Action", "Invoice?", out=3)

@@ -3,7 +3,7 @@
   "name": "WF13 - Webhook לאפליקציה",
   "nodes": [
     {
-      "id": "52dfa32b-20d4-4738-8438-54d8d6c8180c",
+      "id": "c448afc4-3712-44f4-8859-5313ba7fa23b",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "77f06591-e3fe-4842-a32c-e237d9aca0fe",
+      "id": "c2376f95-1987-4416-9040-4f688e1762b4",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -42,10 +42,10 @@
           "name": "ERP App Key"
         }
       },
-      "webhookId": "94e28dbc-c4d2-448c-8dbc-ef7719efba5b"
+      "webhookId": "5a5333d2-b2b9-43b5-b681-a37bcf05a0c2"
     },
     {
-      "id": "c4ccd463-9731-42bc-a166-2d98481ad44b",
+      "id": "704e4346-535a-4aff-bc5a-b4dc92fda092",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -63,7 +63,7 @@
           },
           "conditions": [
             {
-              "id": "1479ea5e-ac20-4450-b6ee-f41b58ffe63d",
+              "id": "57ddf4fa-de24-4781-b9cf-e7cf8b2bec75",
               "leftValue": "={{ $json.body.action === 'chat' || ['Customers','Leads','Orders','Invoices','Products','Tasks'].includes($json.body.table) }}",
               "operator": {
                 "type": "boolean",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "d00dce3a-0067-461a-b193-27a1f63e4149",
+      "id": "4d6192a5-2938-4cab-b00c-d7db314e51fa",
       "name": "Route Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -100,7 +100,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "cc075dc8-ac20-4ddf-b63e-fb26165e20d8",
+                    "id": "93658936-5083-45bd-9ca1-fc7236ba8da6",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -124,7 +124,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "efecc1a3-2345-481c-bc54-1d79bef6ae24",
+                    "id": "c53ac7a0-ffbd-4830-b070-9c85cba2de34",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -148,7 +148,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "66b01615-5be4-44f2-b799-19cca13bd02f",
+                    "id": "9cb5a195-b31d-438a-844b-e113482eb102",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -172,7 +172,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "d2321c1b-a229-4a1e-acde-f5c0029e17ca",
+                    "id": "1e23090b-9208-412a-9ff7-92f01ec35ebb",
                     "leftValue": "={{ $json.body.action }}",
                     "operator": {
                       "type": "string",
@@ -195,7 +195,114 @@
       }
     },
     {
-      "id": "60986075-dc7c-4219-8ced-439b54464938",
+      "id": "2c302d23-3cc1-47c8-8c98-ab0bf13d72b8",
+      "name": "Get Invoices",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        -520
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "app4my6DDi59Q51tw"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tbl3suFGwdVpeQVtp"
+        },
+        "filterByFormula": "{DocType} != 'Receipt'",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "InvoiceNumber",
+            "Total",
+            "Status",
+            "Created"
+          ]
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "QX7RqTEIh6TuuqN2",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "2807d65f-eda7-4d52-a0ae-27fda3424f55",
+      "name": "Month",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        -520
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8acf4ebc-3c28-4492-8d90-3645eaf05531",
+              "name": "Month",
+              "value": "={{ String($json.Created || '').slice(0, 7) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "b9b665af-2060-4002-a9a2-bf6bd19d7802",
+      "name": "Totals by Month and Status",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        -520
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "Total"
+            },
+            {
+              "aggregation": "count",
+              "field": "id"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "Month,Status",
+        "options": {}
+      }
+    },
+    {
+      "id": "5be411f8-a57e-4f58-8081-263a7838dd84",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        -520
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "stats",
+        "options": {}
+      }
+    },
+    {
+      "id": "42425a91-56ce-4538-9cea-28e08dc0d269",
       "name": "App Chat Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2,
@@ -205,9 +312,9 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.body.message }}",
+        "text": "=היום: {{ $now.toFormat('yyyy-MM-dd') }}\nנתוני חשבוניות לפי חודש (Month = YYYY-MM) וסטטוס (sum_Total = סכום כולל מע\"מ, count_id = מספר חשבוניות):\n{{ JSON.stringify($json.stats || []) }}\n\nשאלת בעל העסק: {{ $('Webhook').item.json.body.message }}",
         "options": {
-          "systemMessage": "אתה העוזר של בעל העסק \"ציוד מגן לכל\" בתוך אפליקציית הניהול. ענה בעברית ובקצרה.\nלשאלות על מדיניות השתמש ב-policy_search ולשאלות על מוצרים ב-products_search. אל תמציא נתונים.\nאין לך כלים לבצע פעולות או לכתוב לטבלאות – אל תציע לבצע שום פעולה (שליחת קישור, פתיחת בקשה, הזמנה) ואל תסיים בשאלה \"תרצה ש...\". ליצירה או עדכון של רשומות הפנה לטפסים באפליקציה."
+          "systemMessage": "אתה העוזר של בעל העסק \"ציוד מגן לכל\" בתוך אפליקציית הניהול. ענה בעברית ובקצרה.\nלשאלות על הכנסות, חשבוניות ותשלומים השתמש בנתוני החשבוניות שבהודעה, וסכם בעצמך חודשים וסטטוסים לפי השאלה. \"הכנסות\" = סכום Total של Issued + PartiallyPaid + Paid. \"לא שולם\" = Issued + PartiallyPaid. Queued + Processing + Error = עוד לא הופקו; Invalid לא נספרת. אם אין נתונים על התקופה – אמור זאת.\nלשאלות על מדיניות השתמש ב-policy_search ולשאלות על מוצרים ב-products_search. אל תמציא נתונים.\nאין לך כלים לבצע פעולות או לכתוב לטבלאות – אל תציע לבצע שום פעולה (שליחת קישור, פתיחת בקשה, הזמנה) ואל תסיים בשאלה \"תרצה ש...\". ליצירה או עדכון של רשומות הפנה לטפסים באפליקציה."
         }
       },
       "retryOnFail": true,
@@ -216,7 +323,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "cf822d54-9019-4e59-b269-466060178e78",
+      "id": "7749590f-ca46-42d6-8974-7aff42a3396c",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
@@ -240,7 +347,7 @@
       }
     },
     {
-      "id": "47cd809f-8992-4938-9b2c-3bc5cd0f22d8",
+      "id": "5d8e635a-b442-44c7-9277-8dd961ecc468",
       "name": "Postgres Chat Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.4,
@@ -262,7 +369,7 @@
       }
     },
     {
-      "id": "2be7d1c5-f1c1-4ab9-9133-db5a106e4863",
+      "id": "a9fbebbf-240b-4764-8082-97387497449d",
       "name": "policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -289,7 +396,7 @@
       }
     },
     {
-      "id": "515fa4f0-b7c9-4b74-a48a-a7fc8601b21c",
+      "id": "fdc3e0fa-623c-4b48-860b-2aa694a4f9ec",
       "name": "Embeddings 1",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -309,7 +416,7 @@
       }
     },
     {
-      "id": "91ceb8fc-f62a-4540-b1cb-450a53a42d81",
+      "id": "a8d363c8-c433-49e6-939a-4688ced4ba5e",
       "name": "products_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.4,
@@ -336,7 +443,7 @@
       }
     },
     {
-      "id": "58b3344b-a28c-4027-bc7f-d195c3e547e2",
+      "id": "efb2faec-5e0a-41d4-9338-e5363bc8e014",
       "name": "Embeddings 2",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
@@ -356,7 +463,7 @@
       }
     },
     {
-      "id": "14ab0b42-2e95-43b0-83be-78b4331b3382",
+      "id": "bfa94bc4-f121-4c9e-93f8-5eaed0cbc3b0",
       "name": "Respond Chat",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -371,7 +478,7 @@
       }
     },
     {
-      "id": "89a82c56-8a15-4ed6-9179-82e454db4e46",
+      "id": "cbced8cf-d079-447d-983d-7cca5195c834",
       "name": "List Records",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -422,7 +529,7 @@
       }
     },
     {
-      "id": "1fb637a5-6fdb-48e7-ae52-30f0bea77e74",
+      "id": "3746cf0d-94a0-4612-b3e4-9928d8b1a01b",
       "name": "Create Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -449,7 +556,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "19cce1cc-c52f-4421-8d67-13d85b51546f",
+      "id": "2e4479d5-629a-4f3f-a10a-9c0464d7ccd0",
       "name": "Update Record",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -476,7 +583,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "d5043f85-e3f5-4c3c-99e0-86fc9e37deb2",
+      "id": "5e1d6c59-b6e8-4beb-b3e9-513f477ac889",
       "name": "Invoice?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -494,7 +601,7 @@
           },
           "conditions": [
             {
-              "id": "860599b3-16b1-44a6-b4e8-1c03b1c8a9d7",
+              "id": "6dc993c9-27bf-44b4-801d-9bf41a8d9fc8",
               "leftValue": "={{ $json.body.table }}",
               "operator": {
                 "type": "string",
@@ -510,7 +617,7 @@
       }
     },
     {
-      "id": "90149636-f707-4d7b-b10a-538e0dca145c",
+      "id": "2f7978b8-c9a7-441b-9da5-dfad56849418",
       "name": "Get Current",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -534,7 +641,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "abf95676-e6ec-4143-bdad-9c687ced57c3",
+      "id": "1d797455-756f-4ed5-9876-3d81341f2765",
       "name": "Invoice Rules",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -549,7 +656,7 @@
       }
     },
     {
-      "id": "1c8303b5-ba4b-40ee-94f2-197bfc7a3381",
+      "id": "c3f1aae1-89d7-4db8-a527-29996fde7b41",
       "name": "Allowed Change?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -567,7 +674,7 @@
           },
           "conditions": [
             {
-              "id": "c9a43f79-a9d3-4d0c-9693-8150e84b29f2",
+              "id": "12127b46-2424-4219-8387-2763a869a513",
               "leftValue": "={{ $json.ok }}",
               "operator": {
                 "type": "boolean",
@@ -583,7 +690,7 @@
       }
     },
     {
-      "id": "b5a3251f-bef5-4a65-9306-042a911308ee",
+      "id": "2be57d65-6477-4635-bd05-173d7068aeda",
       "name": "Respond Rejected",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -600,7 +707,7 @@
       }
     },
     {
-      "id": "ec412934-9e32-4af8-a947-99a89ae01c67",
+      "id": "cb088fe4-ff6c-4508-830b-0a218ccef5e6",
       "name": "Respond Airtable Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -617,7 +724,7 @@
       }
     },
     {
-      "id": "d893c479-4f89-4e34-bcc8-688eeead2c3b",
+      "id": "13608397-ac43-44fa-bd01-cf411edeae6b",
       "name": "Respond Data",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -632,7 +739,7 @@
       }
     },
     {
-      "id": "b38fb754-0e9d-40cf-ac7c-803ed56266dd",
+      "id": "df2f86c3-d80d-4380-b7d5-aa0a533d98c5",
       "name": "Respond Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -649,7 +756,7 @@
       }
     },
     {
-      "id": "d11b7e83-e08c-44b4-90c0-d8940f880ec7",
+      "id": "7e4c3b36-6309-427c-825e-0c75ed63dd6e",
       "name": "Respond Chat Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -766,7 +873,7 @@
       "main": [
         [
           {
-            "node": "App Chat Agent",
+            "node": "Get Invoices",
             "type": "main",
             "index": 0
           }
@@ -795,6 +902,50 @@
         [
           {
             "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Invoices": {
+      "main": [
+        [
+          {
+            "node": "Month",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Month": {
+      "main": [
+        [
+          {
+            "node": "Totals by Month and Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Totals by Month and Status": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "App Chat Agent",
             "type": "main",
             "index": 0
           }

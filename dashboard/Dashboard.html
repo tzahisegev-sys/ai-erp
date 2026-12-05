@@ -483,7 +483,7 @@
 <section class="chat-drawer" id="chatDrawer" hidden aria-label="צ'אט עם הסוכן">
   <header class="chat-head">
     <div class="bot"><svg class="i"><use href="#i-bot"/></svg></div>
-    <div><b>העוזר החכם</b><small>מדיניות, מוצרים ומחירים · עונה מ-WF13</small></div>
+    <div><b>העוזר החכם</b><small>הכנסות, מדיניות, מוצרים ומחירים · עונה מ-WF13</small></div>
     <span class="spacer"></span>
     <button class="icon-btn" id="chatClear" type="button" title="ניקוי השיחה במסך" aria-label="ניקוי השיחה">⟲</button>
     <button class="icon-btn" id="chatClose" type="button" title="סגירה" aria-label="סגירת הצ'אט">×</button>
@@ -1442,7 +1442,7 @@
     const log = $('chatLog');
     if (!chatHistory.length) {
       log.innerHTML = `<div class="chat-welcome"><h2>שלום, איך אפשר לעזור?</h2>
-        <div>הסוכן עונה על סמך מדיניות החנות וקטלוג המוצרים (RAG ב-Qdrant), וזוכר את ההקשר של השיחה.</div>
+        <div>הסוכן עונה על סמך נתוני החשבוניות, מדיניות החנות וקטלוג המוצרים (RAG ב-Qdrant), וזוכר את ההקשר של השיחה.</div>
         <div class="suggest">${SUGGEST.map(s => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
       return;
     }
